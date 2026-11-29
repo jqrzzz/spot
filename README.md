@@ -1,10 +1,14 @@
 # Little Wonder — A World of Tiny Discoveries
 
-An original, ad-free spot-the-difference game for young children (first made for Jett and June).
+An original, ad-free spot-the-difference game for young children (first made for Jett, June and Isabella).
 Children compare two illustrations, tap what is different, and collect stickers — quietly practising
 counting, colours, shapes, patterns, feelings, left & right, seasons and symmetry along the way.
 
-- **Three worlds:** Rainbow Valley · Monster Pop Academy · Frostlight Kingdom (5 pictures each)
+- **Four worlds, 24 pictures:** Rainbow Valley · Monster Pop Academy · Frostlight Kingdom · Jingle Bell Village
+  (a Christmas world of tree trimming, gingerbread baking, Santa's workshop and Christmas morning), 6 pictures each.
+- **Three players to start:** Jett (Zing the sky dragon), June (Puff the cloud unicorn) and Isabella (Holly the
+  Christmas reindeer, with a candy-cane card). Grown-ups can add, rename or remove players.
+- **Seasonal touch:** gentle snow falls on the home screen from 1 December to 6 January.
 - **Pressure-free:** no timers, no lives, no scores, no ads, no accounts. Wrong taps are silent.
 - **Made for small hands:** big forgiving tap areas, synced pinch-zoom on both pictures, a buddy who gives gentle hints.
 - **Learns while playing:** each discovery is spoken aloud ("Three apples… and four apples!") and counting
@@ -27,7 +31,7 @@ npm run build      # type-check + production build into dist/
 
 | command | what it checks |
 | --- | --- |
-| `npm test` | unit tests for tap detection, round planning, namespacing and saving |
+| `npm test` | unit tests for tap detection, round planning, namespacing, saving and save upgrades |
 | `npm run validate` | renders every level and compares pixels: each difference must be clearly visible, nothing may change outside its tap area, tap areas never overlap |
 | `npm run playtest` | a robot child plays on iPad, phone and desktop sizes (taps, misses, zoom/pinch, resume after reload, celebration, sticker book) |
 | `npm run prodcheck` | serves the production build with the real security headers and checks it loads, plays and works offline |
@@ -64,7 +68,7 @@ sparkles…) in `src/art/kit.ts`; worlds in `src/worlds/<world>/`. See `src/worl
 ```
 src/core      types, hit-testing, round planning, storage, audio synth, voice
 src/art       shared SVG art kit
-src/worlds    the three worlds (characters, props, levels, covers, stickers)
+src/worlds    the four worlds (characters, props, levels, covers, stickers)
 src/identity  buddies, logo, title art, UI icons
 src/screens   home, worlds, map, play, celebration, sticker book, grown-ups panel
 src/ui        router, DOM helpers, confetti, sticker frames

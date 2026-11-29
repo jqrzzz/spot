@@ -26,7 +26,7 @@ export function worldsScreen(pid: string): Screen {
     button({ label: 'My stickers', icon: 'book', cls: 'btn-round', onTap: () => go({ name: 'stickers', pid }) }),
   );
 
-  const list = h('div', { class: 'world-list' });
+  const list = h('div', { class: 'world-list', '--worlds': String(WORLDS.length) });
   WORLDS.forEach((w, i) => {
     const total = w.levels.length;
     const done = w.levels.filter((l) => store.isDone(pid, l.id)).length;

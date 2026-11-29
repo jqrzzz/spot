@@ -8,6 +8,22 @@ import { logo, titleArt } from '../identity/logo.ts';
 import { button, h, pulse, svg } from '../ui/dom.ts';
 import { go, type Screen } from '../ui/router.ts';
 import { openSettings } from './settings.ts';
+import { holly } from '../worlds/jingle-bell/props.ts';
+
+/** December 1 – January 6 (Twelfth Night), on this device's calendar. */
+export function isChristmasSeason(d = new Date()): boolean {
+  return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
+}
+
+/** Gentle falling snow behind the home screen (fixed layout, no randomness). */
+function seasonSnow(): HTMLElement {
+  const wrap = h('div', { class: 'season-snow', 'aria-hidden': 'true' });
+  for (let i = 0; i < 26; i++) {
+    const left = (i * 37 + 11) % 100;
+    wrap.append(h('i', { '--s': `${7 + (i % 4) * 3}px`, '--d': `${10 + ((i * 7) % 9)}s`, '--x': `${((i % 5) - 2) * 14}px`, style: { left: `${left}%`, animationDelay: `${-((i * 1.9) % 14)}s` } }));
+  }
+  return wrap;
+}
 
 export function homeScreen(): Screen {
   const el = h('div', { class: 'screen home' });
@@ -28,12 +44,14 @@ export function homeScreen(): Screen {
     const stickers = store.progress(p.id).stickers.length;
     const happy = svg(b.draw('happy'), '0 0 200 200', 'mood mood-happy');
     const joy = svg(b.draw('joy'), '0 0 200 200', 'mood mood-joy');
+    const festive = p.buddy === 'holly';
     const card = h(
       'button',
-      { type: 'button', class: 'profile-card', '--tint': b.soft, '--tint-deep': b.color, 'aria-label': `Play as ${p.name}` },
+      { type: 'button', class: festive ? 'profile-card festive' : 'profile-card', '--tint': b.soft, '--tint-deep': b.color, 'aria-label': `Play as ${p.name}` },
       h('span', { class: 'profile-buddy' }, happy, joy),
       h('span', { class: 'profile-name' }, p.name),
       stickers ? h('span', { class: 'profile-stickers', html: `${icon('star')}<b>${stickers}</b>` }) : null,
+      festive ? svg(holly(50, 50, 1.6), '0 0 100 100', 'profile-holly', { 'aria-hidden': 'true' }) : null,
     );
     card.addEventListener('click', () => {
       if (leaving) return;
@@ -47,8 +65,9 @@ export function homeScreen(): Screen {
     cards.append(card);
   }
 
+  el.append(bg);
+  if (isChristmasSeason()) el.append(seasonSnow());
   el.append(
-    bg,
     gear,
     h(
       'main',

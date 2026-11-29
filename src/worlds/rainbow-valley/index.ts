@@ -12,6 +12,7 @@ import { level2 } from './level-2.ts';
 import { level3 } from './level-3.ts';
 import { level4 } from './level-4.ts';
 import { level5 } from './level-5.ts';
+import { level6 } from './level-6.ts';
 
 const world: World = {
   id: 'rainbow-valley',
@@ -21,7 +22,7 @@ const world: World = {
   music: 'valley',
   cover,
   mapArt,
-  levels: [level1, level2, level3, level4, level5],
+  levels: [level1, level2, level3, level4, level5, level6],
   badge,
 };
 

@@ -4,7 +4,7 @@ import { pickHit, shapeArea, shapeDistance, shapeRing } from '../src/core/hit.ts
 import { changedIn, planRound } from '../src/core/select.ts';
 import { namespaceIds, sceneMarkup } from '../src/core/scene.ts';
 import type { Level } from '../src/core/types.ts';
-import { store } from '../src/core/storage.ts';
+import { sanitize, store } from '../src/core/storage.ts';
 
 const level: Level = {
   id: 'zz-1',
@@ -80,7 +80,9 @@ test('ids are namespaced so two pictures never share gradient ids', () => {
 });
 
 test('storage: stickers are awarded once and new players get unique ids', () => {
-  assert.equal(store.profiles.length, 2);
+  assert.equal(store.profiles.length, 3);
+  assert.deepEqual(store.profiles.map((p) => p.name), ['Jett', 'June', 'Isabella']);
+  assert.equal(store.profile('isabella')?.buddy, 'holly');
   assert.equal(store.completeLevel('jett', 'rv-1', 'st-rv-1'), true);
   assert.equal(store.completeLevel('jett', 'rv-1', 'st-rv-1'), false);
   assert.equal(store.plays('jett', 'rv-1'), 2);
@@ -88,5 +90,35 @@ test('storage: stickers are awarded once and new players get unique ids', () => 
   const a = store.addProfile('Jett', 'bop');
   assert.notEqual(a.id, 'jett');
   store.removeProfile(a.id);
-  assert.equal(store.profiles.length, 2);
+  assert.equal(store.profiles.length, 3);
+});
+
+const oldSave = {
+  v: 1,
+  profiles: [
+    { id: 'jett', name: 'Jett', buddy: 'zing' },
+    { id: 'june', name: 'June', buddy: 'puff' },
+  ],
+  progress: { jett: { levels: { 'rv-1': { plays: 2, firstAt: 1, lastAt: 2 } }, stickers: ['st-rv-1'], current: null } },
+  settings: { sfx: true, music: false, voice: true },
+};
+
+test('storage migration: an existing Jett & June save gains Isabella once, keeping progress', () => {
+  const d = sanitize(oldSave);
+  assert.deepEqual(d.profiles.map((p) => p.id), ['jett', 'june', 'isabella']);
+  assert.equal(d.profiles[2].buddy, 'holly');
+  assert.equal(d.progress.jett.levels['rv-1'].plays, 2);
+  assert.deepEqual(d.progress.jett.stickers, ['st-rv-1']);
+  assert.deepEqual(d.progress.isabella.stickers, []);
+  assert.equal(d.settings.music, false);
+  assert.ok(d.seeded.includes('isabella'));
+});
+
+test('storage migration: a removed Isabella is not added back, and a renamed one is kept', () => {
+  const removed = sanitize({ ...oldSave, seeded: ['jett', 'june', 'isabella'] });
+  assert.deepEqual(removed.profiles.map((p) => p.id), ['jett', 'june']);
+  const renamed = sanitize({ ...oldSave, profiles: [...oldSave.profiles, { id: 'isabella', name: 'Bella', buddy: 'mochi' }] });
+  assert.equal(renamed.profiles.length, 3);
+  assert.equal(renamed.profiles[2].name, 'Bella');
+  assert.equal(renamed.profiles[2].buddy, 'mochi');
 });

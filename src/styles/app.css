@@ -570,19 +570,76 @@ button {
   color: var(--gold);
 }
 
+/* Christmas card: candy-cane frame, holly corner and a little snow (any player whose buddy is Holly). */
+.profile-card.festive {
+  border: 7px solid transparent;
+  padding: 5px 5px 9px;
+  background:
+    radial-gradient(circle at 18% 22%, #ffffff 0 2px, transparent 3px) padding-box,
+    radial-gradient(circle at 80% 14%, #ffffff 0 2.5px, transparent 3.5px) padding-box,
+    linear-gradient(180deg, #ffffff 30%, #ffe8ec 72%, #e6f7ec) padding-box,
+    repeating-linear-gradient(45deg, #f47c8c 0 10px, #ffffff 10px 20px) border-box;
+}
+.profile-card.festive .profile-holly {
+  position: absolute;
+  top: -14px;
+  left: -12px;
+  width: clamp(44px, 26%, 58px);
+  transform: rotate(-14deg);
+  pointer-events: none;
+}
+
+/* Christmas-season snowfall on the home screen (December to Twelfth Night). */
+.season-snow {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.season-snow i {
+  position: absolute;
+  top: -12px;
+  width: var(--s, 8px);
+  height: var(--s, 8px);
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 1.5px rgba(167, 150, 230, 0.45),
+    0 1px 6px rgba(120, 110, 200, 0.35);
+  opacity: 0.95;
+  animation: snowfall var(--d, 12s) linear infinite;
+}
+@keyframes snowfall {
+  from {
+    transform: translate3d(0, -20px, 0);
+  }
+  50% {
+    transform: translate3d(var(--x, 20px), 52vh, 0);
+  }
+  to {
+    transform: translate3d(0, 106vh, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .season-snow {
+    display: none;
+  }
+}
+
 /* ------------------------------------------------------------------ worlds */
 
 .world-list {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(12px, 2.6vw, 30px);
+  grid-template-columns: repeat(var(--worlds, 3), minmax(0, 1fr));
+  gap: clamp(12px, 2.2vw, 28px);
   padding: 6px max(clamp(16px, 4vw, 52px), env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(clamp(16px, 4vw, 52px), env(safe-area-inset-left));
   align-content: center;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  max-width: 1280px;
+  max-width: 1440px;
   width: 100%;
   margin: 0 auto;
 }
@@ -631,7 +688,7 @@ button {
 }
 
 .world-name {
-  font-size: clamp(20px, 2.4vw, 30px);
+  font-size: clamp(18px, 2.1vw, 28px);
   font-weight: 700;
   color: var(--deep);
   line-height: 1.1;
@@ -649,8 +706,8 @@ button {
 }
 
 .world-dots i svg {
-  width: 24px;
-  height: 24px;
+  width: clamp(18px, 1.9vw, 24px);
+  height: clamp(18px, 1.9vw, 24px);
   color: #e4dbf3;
 }
 

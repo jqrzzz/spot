@@ -117,7 +117,7 @@ export interface WorldTheme {
   path: string;
 }
 
-export type MusicStyle = 'valley' | 'pop' | 'frost';
+export type MusicStyle = 'valley' | 'pop' | 'frost' | 'jingle';
 
 export interface World {
   id: string;
