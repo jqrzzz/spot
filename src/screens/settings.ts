@@ -5,12 +5,14 @@ import { voice } from '../core/voice.ts';
 import { BUDDIES, getBuddy } from '../identity/buddies.ts';
 import type { IconName } from '../identity/icons.ts';
 import { button, h, svg } from '../ui/dom.ts';
+import { setLang } from '../core/i18n.ts';
 
 export function applySettings(): void {
   const s = store.settings;
   sound.setSfx(s.sfx);
   sound.setMusic(s.music);
   voice.enabled = s.voice;
+  setLang(s.lang);
 }
 
 export function openSettings(onClose: () => void): void {

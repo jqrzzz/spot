@@ -60,7 +60,7 @@ export function homeScreen(): Screen {
       card.classList.add('chosen');
       pulse(card, 'squish', 420);
       voice.say(`Hi ${p.name}! Let's explore!`);
-      window.setTimeout(() => go({ name: 'worlds', pid: p.id }), 650);
+      window.setTimeout(() => go({ name: 'globe', pid: p.id }), 650);
     });
     cards.append(card);
   }

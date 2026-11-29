@@ -17,7 +17,7 @@ export function stickersScreen(pid: string): Screen {
   const top = h(
     'header',
     { class: 'topbar' },
-    button({ label: 'Back to worlds', icon: 'back', cls: 'btn-round', onTap: () => go({ name: 'worlds', pid }) }),
+    button({ label: 'Back to the globe', icon: 'back', cls: 'btn-round', onTap: () => go({ name: 'globe', pid }) }),
     h('div', { class: 'map-title' }, h('span', { class: 'map-name' }, 'My Stickers'), h('span', { class: 'map-count', html: `${icon('star')}<b>${have}/${all.length}</b>` })),
     playerChip(pid),
   );

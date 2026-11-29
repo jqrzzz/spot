@@ -1,7 +1,9 @@
 /**
  * Hash routes keep the game reload-safe and let the browser back button work:
  *   #/                      → choose player
- *   #/p/<pid>               → choose world
+ *   #/p/<pid>               → travel globe (choose a region)
+ *   #/p/<pid>/r/<rid>       → worlds in a region
+ *   #/p/<pid>/worlds        → every world
  *   #/p/<pid>/w/<wid>       → world map
  *   #/p/<pid>/play/<lid>    → play a level
  *   #/p/<pid>/stickers      → sticker book
@@ -10,6 +12,8 @@ import type { Track } from '../core/audio.ts';
 
 export type Route =
   | { name: 'home' }
+  | { name: 'globe'; pid: string }
+  | { name: 'region'; pid: string; rid: string }
   | { name: 'worlds'; pid: string }
   | { name: 'map'; pid: string; wid: string }
   | { name: 'play'; pid: string; lid: string }
@@ -31,7 +35,9 @@ export function parse(hash: string): Route {
     if (parts[2] === 'w' && parts[3]) return { name: 'map', pid, wid: parts[3] };
     if (parts[2] === 'play' && parts[3]) return { name: 'play', pid, lid: parts[3] };
     if (parts[2] === 'stickers') return { name: 'stickers', pid };
-    return { name: 'worlds', pid };
+    if (parts[2] === 'r' && parts[3]) return { name: 'region', pid, rid: parts[3] };
+    if (parts[2] === 'worlds') return { name: 'worlds', pid };
+    return { name: 'globe', pid };
   }
   return { name: 'home' };
 }
@@ -41,8 +47,12 @@ export function href(r: Route): string {
   switch (r.name) {
     case 'home':
       return '#/';
-    case 'worlds':
+    case 'globe':
       return `#/p/${e(r.pid)}`;
+    case 'region':
+      return `#/p/${e(r.pid)}/r/${e(r.rid)}`;
+    case 'worlds':
+      return `#/p/${e(r.pid)}/worlds`;
     case 'map':
       return `#/p/${e(r.pid)}/w/${e(r.wid)}`;
     case 'play':

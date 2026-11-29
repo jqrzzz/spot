@@ -4,17 +4,22 @@
  */
 import type { BuddyId } from '../identity/buddies.ts';
 import { BUDDIES } from '../identity/buddies.ts';
+import { isLang, type Lang } from './i18n.ts';
 
 export interface Profile {
   id: string;
   name: string;
   buddy: BuddyId;
+  /** Challenge mode (for older kids): 3 strikes, one extra difference, one hint, star scores. */
+  challenge?: boolean;
 }
 
 export interface LevelRecord {
   plays: number;
   firstAt: number;
   lastAt: number;
+  /** Best challenge score (1–3 stars), if ever completed in challenge mode. */
+  best?: number;
 }
 
 /** A level that was started but not finished, so a reload can resume it. */
@@ -23,6 +28,8 @@ export interface InProgress {
   play: number;
   seed: number;
   found: string[];
+  /** Challenge mode: strikes used so far in this run. */
+  strikes?: number;
 }
 
 export interface ProfileProgress {
@@ -30,12 +37,15 @@ export interface ProfileProgress {
   /** Sticker and badge ids earned. */
   stickers: string[];
   current: InProgress | null;
+  /** Region id where this player's buddy is on the travel globe. */
+  location?: string;
 }
 
 export interface Settings {
   sfx: boolean;
   music: boolean;
   voice: boolean;
+  lang: Lang;
 }
 
 export interface SaveData {
@@ -56,7 +66,7 @@ const emptyProgress = (): ProfileProgress => ({ levels: {}, stickers: [], curren
 const DEFAULT_PROFILES: Profile[] = [
   { id: 'jett', name: 'Jett', buddy: 'zing' },
   { id: 'june', name: 'June', buddy: 'puff' },
-  { id: 'isabella', name: 'Isabella', buddy: 'holly' },
+  { id: 'isabella', name: 'Isabella', buddy: 'holly', challenge: true },
 ];
 /** Saves written before `seeded` existed had already introduced these players. */
 const LEGACY_SEEDED = ['jett', 'june'];
@@ -67,7 +77,7 @@ function defaults(): SaveData {
     seeded: DEFAULT_PROFILES.map((p) => p.id),
     profiles: DEFAULT_PROFILES.map((p) => ({ ...p })),
     progress: Object.fromEntries(DEFAULT_PROFILES.map((p) => [p.id, emptyProgress()])),
-    settings: { sfx: true, music: true, voice: true },
+    settings: { sfx: true, music: true, voice: true, lang: 'en' },
   };
 }
 
@@ -84,6 +94,8 @@ export function sanitize(raw: unknown): SaveData {
           id: String(p.id ?? '').slice(0, 40),
           name: String(p.name ?? '').slice(0, 24) || 'Friend',
           buddy: (BUDDY_IDS.has(String(p.buddy)) ? String(p.buddy) : 'puff') as BuddyId,
+          // Isabella's profile predates the switch on some devices: she starts in challenge mode.
+          challenge: typeof p.challenge === 'boolean' ? p.challenge : String(p.id) === 'isabella',
         }))
         .filter((p) => p.id)
     : [];
@@ -98,16 +110,22 @@ export function sanitize(raw: unknown): SaveData {
     const levels: Record<string, LevelRecord> = {};
     if (isObj(r.levels))
       for (const [k, v] of Object.entries(r.levels))
-        if (isObj(v)) levels[k] = { plays: Math.max(1, Number(v.plays) || 1), firstAt: Number(v.firstAt) || 0, lastAt: Number(v.lastAt) || 0 };
+        if (isObj(v)) {
+          levels[k] = { plays: Math.max(1, Number(v.plays) || 1), firstAt: Number(v.firstAt) || 0, lastAt: Number(v.lastAt) || 0 };
+          const best = Number(v.best);
+          if (best >= 1 && best <= 3) levels[k].best = Math.round(best);
+        }
     const cur = isObj(r.current) && typeof r.current.levelId === 'string'
       ? {
           levelId: r.current.levelId,
           play: Number(r.current.play) || 0,
           seed: Number(r.current.seed) || 1,
           found: Array.isArray(r.current.found) ? r.current.found.map(String) : [],
+          strikes: Math.max(0, Math.min(2, Math.round(Number(r.current.strikes) || 0))),
         }
       : null;
     progress[p.id] = { levels, stickers: Array.isArray(r.stickers) ? [...new Set(r.stickers.map(String))] : [], current: cur };
+    if (typeof r.location === 'string' && r.location) progress[p.id].location = r.location.slice(0, 40);
   }
   if (!profiles.length) return { ...base, settings: settingsOf(raw) };
   // Introduce default players this device has never seen (e.g. Isabella on a Jett & June save).
@@ -130,7 +148,7 @@ export function sanitize(raw: unknown): SaveData {
 
 function settingsOf(raw: Record<string, unknown>): Settings {
   const s = isObj(raw.settings) ? raw.settings : {};
-  return { sfx: s.sfx !== false, music: s.music !== false, voice: s.voice !== false };
+  return { sfx: s.sfx !== false, music: s.music !== false, voice: s.voice !== false, lang: isLang(s.lang) ? s.lang : 'en' };
 }
 
 function read(): SaveData {
@@ -194,12 +212,13 @@ export const store = {
   hasSticker(pid: string, stickerId: string): boolean {
     return this.progress(pid).stickers.includes(stickerId);
   },
-  /** Records a completed level. Returns true when the sticker is new. */
-  completeLevel(pid: string, levelId: string, stickerId: string): boolean {
+  /** Records a completed level (with a 1–3 star score in challenge mode). Returns true when the sticker is new. */
+  completeLevel(pid: string, levelId: string, stickerId: string, stars?: number): boolean {
     const pr = this.progress(pid);
     const now = Date.now();
     const rec = pr.levels[levelId];
     pr.levels[levelId] = rec ? { ...rec, plays: rec.plays + 1, lastAt: now } : { plays: 1, firstAt: now, lastAt: now };
+    if (stars) pr.levels[levelId].best = Math.max(pr.levels[levelId].best ?? 0, stars);
     pr.current = null;
     const isNew = !pr.stickers.includes(stickerId);
     if (isNew) pr.stickers.push(stickerId);
@@ -228,11 +247,27 @@ export const store = {
     persist(true);
     return p;
   },
-  updateProfile(id: string, patch: Partial<Pick<Profile, 'name' | 'buddy'>>): void {
+  best(pid: string, levelId: string): number {
+    return this.progress(pid).levels[levelId]?.best ?? 0;
+  },
+  /** Where the player's buddy is on the travel globe. */
+  location(pid: string): string | undefined {
+    return this.progress(pid).location;
+  },
+  setLocation(pid: string, regionId: string): void {
+    this.progress(pid).location = regionId;
+    persist();
+  },
+  updateProfile(id: string, patch: Partial<Pick<Profile, 'name' | 'buddy' | 'challenge'>>): void {
     const p = this.profile(id);
     if (!p) return;
     if (patch.name !== undefined) p.name = patch.name.trim().slice(0, 24) || p.name;
     if (patch.buddy) p.buddy = patch.buddy;
+    if (patch.challenge !== undefined) {
+      p.challenge = patch.challenge;
+      // Switching modes mid-picture would change the rules of that round: start it fresh.
+      this.progress(id).current = null;
+    }
     persist(true);
   },
   removeProfile(id: string): void {

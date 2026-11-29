@@ -9,6 +9,7 @@ import { findWorld } from '../worlds/registry.ts';
 import { button, h, pulse, svg } from '../ui/dom.ts';
 import { go, type Screen } from '../ui/router.ts';
 import { playerChip } from './worlds.ts';
+import { regionOfWorld } from '../atlas/regions.ts';
 
 const LANDSCAPE: [number, number][] = [
   [0.12, 0.66],
@@ -55,7 +56,7 @@ export function mapScreen(pid: string, wid: string): Screen {
   const top = h(
     'header',
     { class: 'topbar' },
-    button({ label: 'Back to worlds', icon: 'back', cls: 'btn-round', onTap: () => go({ name: 'worlds', pid }) }),
+    button({ label: 'Back to worlds', icon: 'back', cls: 'btn-round', onTap: () => go({ name: 'region', pid, rid: regionOfWorld(world.id).id }) }),
     h('div', { class: 'map-title' }, h('span', { class: 'map-name' }, world.name), h('span', { class: 'map-count', html: `${icon('star')}<b>${doneCount}/${levels.length}</b>` })),
     playerChip(pid),
   );
