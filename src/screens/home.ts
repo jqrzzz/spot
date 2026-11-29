@@ -11,6 +11,7 @@ import { openSettings } from './settings.ts';
 import { holly } from '../worlds/jingle-bell/props.ts';
 import { t } from '../core/i18n.ts';
 import { langPicker } from '../ui/flags.ts';
+import { line, personaOf, setPersona } from '../core/persona.ts';
 
 /** December 1 – January 6 (Twelfth Night), on this device's calendar. */
 export function isChristmasSeason(d = new Date()): boolean {
@@ -61,7 +62,8 @@ export function homeScreen(): Screen {
       sound.tap();
       card.classList.add('chosen');
       pulse(card, 'squish', 420);
-      voice.say(t('home.hi', { name: p.name }));
+      setPersona(personaOf(p));
+      voice.say(line('home.hi', 'big.hi', { name: p.name }));
       window.setTimeout(() => go({ name: 'globe', pid: p.id }), 650);
     });
     cards.append(card);

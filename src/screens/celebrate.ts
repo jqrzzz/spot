@@ -9,6 +9,7 @@ import { confetti } from '../ui/confetti.ts';
 import { stickerMarkup } from '../ui/sticker.ts';
 import { icon } from '../identity/icons.ts';
 import { addStrings, t } from '../core/i18n.ts';
+import { isBig, quip } from '../core/persona.ts';
 
 addStrings({
   en: {
@@ -102,7 +103,7 @@ export function celebrate(o: CelebrateOpts): () => void {
   o.host.append(overlay);
 
   requestAnimationFrame(() => overlay.classList.add('show'));
-  const cheer = o.stars ? `${t('cel.hooray', { name: o.profile.name })} ${t(`cel.stars${o.stars}`)}` : t('cel.hooray', { name: o.profile.name });
+  const cheer = o.stars ? (isBig() ? quip(`big.win${o.stars}`) : `${t('cel.hooray', { name: o.profile.name })} ${t(`cel.stars${o.stars}`)}`) : t('cel.hooray', { name: o.profile.name });
   voice.say(o.newSticker ? `${cheer} ${t('cel.gotSticker', { sticker: o.level.sticker.name })}` : cheer);
   starEls.forEach((st, i) =>
     later(() => {

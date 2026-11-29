@@ -9,8 +9,8 @@ import { addStrings, setLang, t } from '../core/i18n.ts';
 import { langPicker } from '../ui/flags.ts';
 
 addStrings({
-  en: { 'settings.challenge': 'Challenge: 3 hearts', 'settings.challengeHint': 'For older kids: wrong taps cost a heart, 1 extra difference, star scores.' },
-  es: { 'settings.challenge': 'Desafío: 3 corazones', 'settings.challengeHint': 'Para mayores: cada error cuesta un corazón, 1 diferencia más y estrellas.' },
+  en: { 'settings.challenge': 'Big-kid mode (10+)', 'settings.challengeHint': '3 strikes and you’re out, 1 extra difference, star scores, cooler sounds and a witty voice.' },
+  es: { 'settings.challenge': 'Modo mayores (10+)', 'settings.challengeHint': '3 strikes y fuera, 1 diferencia más, estrellas, sonidos más modernos y una voz con chispa.' },
 });
 
 export function applySettings(): void {

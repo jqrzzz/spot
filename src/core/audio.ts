@@ -31,6 +31,23 @@ class AudioEngine {
   private nextTime = 0;
   private step = 0;
   private duckLevel = 1;
+  /** 'big' = punchier modern sound effects and a drum beat under the music (big-kid mode). */
+  private style: 'little' | 'big' = 'little';
+
+  setStyle(style: 'little' | 'big'): void {
+    if (style === this.style) return;
+    this.style = style;
+    // Restart the current song so the tempo/beat change takes effect.
+    if (this.track && this.ctx) {
+      const tr = this.track;
+      this.track = null;
+      this.music(tr);
+    }
+  }
+
+  get big(): boolean {
+    return this.style === 'big';
+  }
 
   /** Must be called from a user gesture (tap/click/key) before any sound can play. */
   unlock(): void {
@@ -155,6 +172,11 @@ class AudioEngine {
   tap(): void {
     const t = this.now();
     if (t === null) return;
+    if (this.big) {
+      this.voice('square', 1320, t, 0.001, 0.035, 0.05, this.sfxBus, 990);
+      this.noise(t, 0.04, 0.03, 'highpass', 4000, 6000);
+      return;
+    }
     this.voice('sine', 560, t, 0.005, 0.12, 0.13, this.sfxBus, 360);
     this.voice('triangle', 1120, t, 0.003, 0.05, 0.03, this.sfxBus);
   }
@@ -165,6 +187,15 @@ class AudioEngine {
     if (t === null) return;
     const scale = [72, 74, 76, 79, 81, 84, 86, 88];
     const m = scale[Math.min(index, scale.length - 1)];
+    if (this.big) {
+      // Punchy synth stab + fast upward zip.
+      [0, 4, 7, 12].forEach((iv) => this.voice('sawtooth', midi(m - 12 + iv), t, 0.004, 0.22, 0.035, this.sfxBus));
+      this.voice('square', midi(m), t, 0.002, 0.12, 0.05, this.sfxBus, midi(m + 12));
+      [0, 3, 7, 12, 15].forEach((iv, k) => this.voice('square', midi(m + 12 + iv), t + 0.07 + k * 0.035, 0.002, 0.07, 0.025, this.sfxBus));
+      this.kick(t, 0.5);
+      this.noise(t + 0.05, 0.25, 0.03, 'highpass', 5000, 9000);
+      return;
+    }
     this.bell(midi(m), t, 1.2, 0.2);
     this.bell(midi(m + 7), t + 0.08, 1.0, 0.13);
     [12, 16, 19, 24].forEach((iv, k) => this.voice('sine', midi(m + iv), t + 0.16 + k * 0.045, 0.003, 0.25, 0.045, this.sfxBus));
@@ -176,6 +207,10 @@ class AudioEngine {
     const t = this.now();
     if (t === null) return;
     const scale = [76, 79, 81, 84, 86, 88, 91];
+    if (this.big) {
+      this.voice('square', midi(scale[Math.min(k, scale.length - 1)]), t, 0.002, 0.09, 0.05, this.sfxBus);
+      return;
+    }
     this.voice('sine', midi(scale[Math.min(k, scale.length - 1)]), t, 0.004, 0.22, 0.11, this.sfxBus);
     this.voice('triangle', 2400, t, 0.002, 0.03, 0.02, this.sfxBus);
   }
@@ -193,6 +228,15 @@ class AudioEngine {
   fanfare(): void {
     const t = this.now();
     if (t === null) return;
+    if (this.big) {
+      // Riser, drum fill, then a big synth chord.
+      this.noise(t, 0.6, 0.05, 'bandpass', 800, 8000);
+      [0, 0.1, 0.2, 0.3, 0.38, 0.46, 0.52].forEach((d, i) => this.snare(t + d, 0.25 + i * 0.05));
+      [60, 64, 67, 72, 76].forEach((m) => this.voice('sawtooth', midi(m), t + 0.6, 0.01, 1.4, 0.03, this.sfxBus));
+      [84, 88, 91, 96].forEach((m, i) => this.voice('square', midi(m), t + 0.6 + i * 0.06, 0.002, 0.25, 0.03, this.sfxBus));
+      this.kick(t + 0.6, 0.8);
+      return;
+    }
     [72, 76, 79, 84].forEach((m, i) => this.bell(midi(m), t + i * 0.12, 1.1, 0.17));
     [72, 76, 79, 84, 88].forEach((m) => this.bell(midi(m), t + 0.56, 2.2, 0.08));
     [96, 93, 91, 88, 91, 96, 100].forEach((m, i) => this.voice('sine', midi(m), t + 0.7 + i * 0.07, 0.003, 0.3, 0.035, this.sfxBus));
@@ -203,6 +247,11 @@ class AudioEngine {
   reward(): void {
     const t = this.now();
     if (t === null) return;
+    if (this.big) {
+      [72, 76, 79, 84, 88, 91].forEach((m, i) => this.voice('square', midi(m), t + i * 0.05, 0.002, 0.12, 0.035, this.sfxBus));
+      this.voice('sawtooth', midi(96), t + 0.32, 0.005, 0.6, 0.03, this.sfxBus);
+      return;
+    }
     [79, 81, 84, 86, 88, 91, 93, 96].forEach((m, i) => this.bell(midi(m), t + i * 0.045, 0.6, 0.07));
     this.bell(midi(96), t + 0.42, 1.6, 0.14);
     this.bell(midi(91), t + 0.42, 1.6, 0.08);
@@ -212,6 +261,15 @@ class AudioEngine {
   strike(): void {
     const t = this.now();
     if (t === null) return;
+    if (this.big) {
+      // Buzzer: two low square blasts + a thump.
+      this.voice('square', midi(43), t, 0.003, 0.16, 0.12, this.sfxBus);
+      this.voice('sawtooth', midi(44), t, 0.003, 0.16, 0.08, this.sfxBus);
+      this.voice('square', midi(43), t + 0.18, 0.003, 0.22, 0.12, this.sfxBus, midi(38));
+      this.kick(t, 0.9);
+      this.noise(t, 0.18, 0.05, 'lowpass', 1200, 400);
+      return;
+    }
     this.voice('triangle', midi(62), t, 0.006, 0.16, 0.12, this.sfxBus, midi(57));
     this.voice('sine', midi(55), t + 0.11, 0.006, 0.24, 0.12, this.sfxBus, midi(50));
   }
@@ -220,6 +278,13 @@ class AudioEngine {
   outOfHearts(): void {
     const t = this.now();
     if (t === null) return;
+    if (this.big) {
+      // Arcade "game over" slide.
+      [72, 67, 63, 60].forEach((m, i) => this.voice('square', midi(m), t + i * 0.16, 0.003, 0.15, 0.07, this.sfxBus));
+      this.voice('sawtooth', midi(48), t + 0.66, 0.01, 0.8, 0.07, this.sfxBus, midi(36));
+      this.kick(t + 0.66, 0.9);
+      return;
+    }
     [67, 66, 65].forEach((m, i) => this.voice('triangle', midi(m), t + i * 0.26, 0.01, 0.24, 0.1, this.sfxBus, midi(m - 0.6)));
     this.voice('triangle', midi(64), t + 0.8, 0.02, 0.7, 0.1, this.sfxBus, midi(62));
   }
@@ -264,15 +329,37 @@ class AudioEngine {
     const song = this.song;
     if (!ctx || !song) return;
     if (ctx.state !== 'running') return;
-    const eighth = 60 / song.bpm / 2;
+    const eighth = 60 / (song.bpm * (this.big ? 1.12 : 1)) / 2;
     // If we fell far behind (tab was hidden), jump ahead instead of spamming notes.
     if (this.nextTime < ctx.currentTime - 0.5) this.nextTime = ctx.currentTime + 0.05;
     while (this.nextTime < ctx.currentTime + 0.3) {
       const bar = Math.floor(this.step / 8) % song.chords.length;
-      if (this.musicOn) song.play(this.step, song.chords[bar], this.nextTime, this.step % 8);
+      if (this.musicOn) {
+        song.play(this.step, song.chords[bar], this.nextTime, this.step % 8);
+        if (this.big && this.track !== 'home') this.beat(this.step, this.nextTime);
+      }
       this.nextTime += eighth;
       this.step++;
     }
+  }
+
+  /** Synth kick drum. */
+  private kick(t: number, peak = 0.6, bus: AudioNode = this.sfxBus): void {
+    this.voice('sine', 150, t, 0.002, 0.28, peak * 0.5, bus, 42);
+  }
+
+  /** Noise snare. */
+  private snare(t: number, peak = 0.4, bus: AudioNode = this.sfxBus): void {
+    this.noise(t, 0.16, peak * 0.09, 'bandpass', 1800, 3200, bus);
+    this.voice('triangle', 190, t, 0.002, 0.08, peak * 0.12, bus, 140);
+  }
+
+  /** Big-kid mode: a light pop beat under any song (kick, snare, hats). */
+  private beat(step: number, t: number): void {
+    const b = step % 8;
+    if (b === 0 || b === 5) this.kick(t, 0.55, this.musicBus);
+    if (b === 2 || b === 6) this.snare(t, 0.55, this.musicBus);
+    this.noise(t, 0.04, b % 2 ? 0.01 : 0.016, 'highpass', 8000, 10000, this.musicBus);
   }
 
   /* Instrument access for songs */
@@ -378,6 +465,47 @@ const SONGS: Record<Track, SongFactory> = {
       if (beat === 5 && sparkle < 9) a.mBell(ch[3] + 24, t, 1.6, 0.025);
     },
   }),
+  // Coral Cove: an original, breezy island groove with steel-drum-like notes (F major).
+  reef: (a) => ({
+    bpm: 100,
+    chords: [
+      [41, 57, 60, 65],
+      [46, 58, 62, 65],
+      [48, 60, 64, 67],
+      [41, 57, 60, 65],
+      [38, 57, 62, 65],
+      [46, 58, 62, 65],
+      [48, 58, 64, 67],
+      [41, 57, 60, 65],
+    ],
+    play(step, ch, t, beat) {
+      // syncopated bass
+      const bass = [ch[0], -1, -1, ch[0] + 7, -1, ch[0] + 12, ch[0] + 7, -1];
+      if (bass[beat] > 0) a.mTone('triangle', bass[beat], t, 0.01, 0.3, 0.1);
+      // "steel pan": short triangle + sine plinks on the off-beats
+      if (beat % 2 === 1) {
+        const n = ch[1 + ((beat >> 1) % 3)] + 12;
+        a.mTone('triangle', n, t, 0.003, 0.28, 0.04);
+        a.mTone('sine', n + 12, t, 0.003, 0.18, 0.02);
+      }
+      // shaker
+      a.mHat(t, beat % 2 ? 0.006 : 0.011);
+      // original melody
+      const bar = Math.floor(step / 8) % 8;
+      const mel: number[][] = [
+        [77, -1, 81, -1, 84, 81, -1, 77],
+        [82, -1, 81, -1, 77, -1, -1, -1],
+        [79, -1, 84, -1, 88, -1, 84, 79],
+        [81, -1, -1, -1, 77, -1, -1, -1],
+        [74, -1, 77, -1, 81, -1, 86, -1],
+        [82, 81, 79, -1, 77, -1, -1, -1],
+        [79, -1, 82, -1, 84, -1, 88, -1],
+        [89, -1, -1, -1, -1, -1, -1, -1],
+      ];
+      const m = mel[bar][beat];
+      if (m > 0) a.mBell(m, t, 0.9, 0.05);
+    },
+  }),
   // Jingle Bell Village: an original, bouncy Christmas music box with sleigh bells (G major).
   jingle: (a) => ({
     bpm: 112,
@@ -420,7 +548,7 @@ const SONGS: Record<Track, SongFactory> = {
 export const sound = new AudioEngine();
 
 /** Tiny vibration on devices that support it (Android). */
-export function buzz(ms = 12): void {
+export function buzz(ms: number | number[] = 12): void {
   try {
     navigator.vibrate?.(ms);
   } catch {

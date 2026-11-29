@@ -11,6 +11,7 @@ import { mapScreen } from './screens/map.ts';
 import { playScreen } from './screens/play.ts';
 import { stickersScreen } from './screens/stickers.ts';
 import { applySettings } from './screens/settings.ts';
+import { personaOf, setPersona } from './core/persona.ts';
 
 applySettings();
 
@@ -24,6 +25,8 @@ for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] 
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 
 function render(route: Route): Screen {
+  // Each player's screens use their persona (big-kid sounds + voice in challenge mode).
+  setPersona(route.name === 'home' ? 'little' : personaOf(store.profile(route.pid)));
   if (route.name === 'home') return homeScreen();
   if (!store.profile(route.pid)) return homeScreen();
   switch (route.name) {

@@ -17,44 +17,55 @@ import { button, h, pulse, reducedMotion, svg, svgNode, wait } from '../ui/dom.t
 import { go, type Screen } from '../ui/router.ts';
 import { celebrate } from './celebrate.ts';
 import { addStrings, t } from '../core/i18n.ts';
+import { isBig, line, quip } from '../core/persona.ts';
 
-/** Challenge mode (for older kids): hearts per run, one extra difference, hints per run. */
+/** Big-kid / challenge mode (10+): strikes per run, one extra difference, hints per run. */
 export const CHALLENGE = { hearts: 3, extra: 1, hints: 1 } as const;
 const MISS_DEBOUNCE_MS = 450;
 const MISS_DEBOUNCE_PX = 40;
 
 addStrings({
   en: {
-    'ch.hearts': '{n} of {total} hearts left',
-    'ch.intro': 'Challenge! Find {n} differences. You have 3 hearts, and every wrong tap costs one. Ready?',
-    'ch.oops1': 'Oops! Not there.',
-    'ch.oops2': 'Careful! Only one heart left!',
-    'ch.outTitle': 'Out of hearts!',
-    'ch.outText': 'New differences are hiding. You can do it!',
-    'ch.outSay': 'Oh no, out of hearts! Let’s try again. New differences are hiding!',
+    'ch.hearts': '{n} of {total} strikes',
+    'ch.intro': 'Challenge! Find {n} differences. Three strikes and you’re out. Ready?',
+    'ch.strike': 'Strike {n}!',
+    'ch.outTitle': 'Strike three! You’re out!',
+    'ch.outText': 'The picture got reshuffled. New differences are hiding.',
     'ch.tryAgain': 'Try again',
     'ch.noHints': 'No more hints this time. You can do it!',
     'ch.hintsLeft': '{n} hint left',
+    'layout.auto': 'Pictures: automatic',
+    'layout.side': 'Pictures: side by side',
+    'layout.stack': 'Pictures: top and bottom',
   },
   es: {
-    'ch.hearts': 'Quedan {n} de {total} corazones',
-    'ch.intro': '¡Desafío! Encuentra {n} diferencias. Tienes 3 corazones y cada toque equivocado cuesta uno. ¿Listo?',
-    'ch.oops1': '¡Uy! Ahí no.',
-    'ch.oops2': '¡Cuidado! ¡Solo queda un corazón!',
-    'ch.outTitle': '¡Sin corazones!',
-    'ch.outText': 'Hay diferencias nuevas escondidas. ¡Tú puedes!',
-    'ch.outSay': '¡Oh, no, se acabaron los corazones! Probemos otra vez. ¡Hay diferencias nuevas escondidas!',
+    'ch.hearts': '{n} de {total} strikes',
+    'ch.intro': '¡Desafío! Encuentra {n} diferencias. Tres strikes y quedas fuera. ¿Listo?',
+    'ch.strike': '¡Strike {n}!',
+    'ch.outTitle': '¡Strike tres! ¡Fuera!',
+    'ch.outText': 'El dibujo cambió. Hay diferencias nuevas escondidas.',
     'ch.tryAgain': 'Otra vez',
     'ch.noHints': 'No hay más pistas esta vez. ¡Tú puedes!',
     'ch.hintsLeft': 'Queda {n} pista',
+    'layout.auto': 'Dibujos: automático',
+    'layout.side': 'Dibujos: lado a lado',
+    'layout.stack': 'Dibujos: arriba y abajo',
   },
 });
 
-/** A heart for the challenge bar (full or cracked). */
-const heartSvg = (full: boolean): string =>
-  `<svg viewBox="0 0 40 36" aria-hidden="true"><path d="M20 33C6 23 2 16 3.5 10.5 5.3 4 13.6 2.4 20 9c6.4-6.6 14.7-5 16.5 1.5C38 16 34 23 20 33Z" fill="${full ? '#FF7BA9' : '#E9E1F5'}" stroke="${full ? '#D94C82' : '#C9BDE0'}" stroke-width="2.6" stroke-linejoin="round"/>` +
-  (full ? '<ellipse cx="12" cy="11" rx="4" ry="2.6" fill="#fff" opacity=".75" transform="rotate(-30 12 11)"/>' : '<path d="M20 9l-3 7 5 4-4 7" fill="none" stroke="#C9BDE0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>') +
-  '</svg>';
+/** A strike slot for the challenge bar: an empty ring, or a bold red ✕ once used. */
+/** Little icons for the picture-layout button. */
+const LAYOUT_ICON: Record<'auto' | 'side' | 'stack', string> = {
+  side: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="8" width="12" height="16" rx="3"/><rect x="17" y="8" width="12" height="16" rx="3"/></svg>',
+  stack: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="3" width="18" height="12" rx="3"/><rect x="7" y="17" width="18" height="12" rx="3"/></svg>',
+  auto: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="3"/><rect x="17" y="17" width="12" height="12" rx="3"/><path d="M20 6h6v6M12 26H6v-6" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+const NEXT_LAYOUT = { auto: 'stack', stack: 'side', side: 'auto' } as const;
+
+const strikeSvg = (used: boolean): string =>
+  used
+    ? '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#FF4D6D" stroke="#B3123A" stroke-width="2.6"/><path d="M13 13L27 27M27 13L13 27" stroke="#fff" stroke-width="5.2" stroke-linecap="round"/></svg>'
+    : '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#F4EFFB" stroke="#CFC3E6" stroke-width="2.6" stroke-dasharray="4 4"/><path d="M15 15L25 25M25 15L15 25" stroke="#DCD3EC" stroke-width="3.6" stroke-linecap="round"/></svg>';
 
 interface View {
   x: number;
@@ -142,15 +153,15 @@ export function playScreen(pid: string, lid: string): Screen {
 
   const mapBtn = button({ label: t('nav.backMap'), icon: 'map', cls: 'btn-round', onTap: () => go({ name: 'map', pid, wid: world.id }) });
   const progressEl = h('div', { class: 'progress', role: 'status', 'aria-live': 'polite', 'aria-label': t('play.found', { n: 0, total: round.diffs.length }) });
-  const heartsEl = h('div', { class: 'hearts', role: 'status', 'aria-live': 'polite' });
+  const heartsEl = h('div', { class: 'strikes', role: 'status', 'aria-live': 'polite' });
   const hearts = challenge
     ? Array.from({ length: CHALLENGE.hearts }, (_, i) => {
-        const hEl = h('span', { class: `heart ${i < CHALLENGE.hearts - strikes ? 'full' : 'lost'}`, html: heartSvg(i < CHALLENGE.hearts - strikes) });
+        const hEl = h('span', { class: `strike-slot ${i < strikes ? 'used' : ''}`, html: strikeSvg(i < strikes) });
         heartsEl.append(hEl);
         return hEl;
       })
     : [];
-  const updateHeartsLabel = () => heartsEl.setAttribute('aria-label', t('ch.hearts', { n: CHALLENGE.hearts - strikes, total: CHALLENGE.hearts }));
+  const updateHeartsLabel = () => heartsEl.setAttribute('aria-label', t('ch.hearts', { n: strikes, total: CHALLENGE.hearts }));
   if (challenge) updateHeartsLabel();
   const slots = round.diffs.map(() => {
     const s = h('span', { class: 'slot', html: icon('star') });
@@ -164,7 +175,22 @@ export function playScreen(pid: string, lid: string): Screen {
   const hintCount = challenge ? h('span', { class: 'hint-count', 'aria-hidden': 'true' }, String(hintsLeft)) : null;
   if (hintCount) buddyBtn.append(hintCount);
 
-  const bar = h('header', { class: 'play-bar' }, mapBtn, h('div', { class: 'bar-mid' }, progressEl, challenge ? heartsEl : null), buddyBtn);
+  const layoutBtn = h('button', { type: 'button', class: 'btn btn-round layout-btn' });
+  const paintLayoutBtn = () => {
+    const mode = store.settings.layout;
+    layoutBtn.innerHTML = `<span class="btn-icon">${LAYOUT_ICON[mode]}</span>`;
+    layoutBtn.setAttribute('aria-label', t(`layout.${mode}`));
+    layoutBtn.title = t(`layout.${mode}`);
+  };
+  paintLayoutBtn();
+  layoutBtn.addEventListener('click', () => {
+    sound.tap();
+    pulse(layoutBtn, 'squish', 420);
+    store.setSetting('layout', NEXT_LAYOUT[store.settings.layout]);
+    paintLayoutBtn();
+    layout();
+  });
+  const bar = h('header', { class: 'play-bar' }, h('div', { class: 'bar-left' }, mapBtn, layoutBtn), h('div', { class: 'bar-mid' }, progressEl, challenge ? heartsEl : null), buddyBtn);
   const stage = h('div', { class: 'stage' });
   const panes: Pane[] = [makePane(0), makePane(1)];
   const zoomBtn = button({ label: t('play.zoomOut'), icon: 'zoom-out', cls: 'btn-round zoom-reset', onTap: () => animateView(FULL) });
@@ -203,7 +229,8 @@ export function playScreen(pid: string, lid: string): Screen {
     const gap = Math.round(clamp(Math.min(W, H) * 0.022, 8, 20));
     const side = Math.min((W - gap * 3) / 2, ((H - gap * 2) * 4) / 3);
     const stack = Math.min(W - gap * 2, (((H - gap * 3) / 2) * 4) / 3);
-    const stacked = stack > side * 1.04;
+    const mode = store.settings.layout;
+    const stacked = mode === 'stack' ? true : mode === 'side' ? false : stack > side * 1.04;
     const pw = Math.floor(stacked ? stack : side);
     stage.classList.toggle('stacked', stacked);
     stage.style.setProperty('--pw', `${pw}px`);
@@ -363,16 +390,22 @@ export function playScreen(pid: string, lid: string): Screen {
   /** Challenge mode: a wrong tap costs a heart; the last heart restarts the run with fresh differences. */
   function strike(pane: Pane, p: Point, upp: number): void {
     strikes++;
-    const heart = hearts[CHALLENGE.hearts - strikes];
-    if (heart) {
-      heart.className = 'heart lost';
-      heart.innerHTML = heartSvg(false);
-      pulse(heart, 'heart-break', 650);
+    const slot = hearts[strikes - 1];
+    if (slot) {
+      slot.className = 'strike-slot used';
+      slot.innerHTML = strikeSvg(true);
+      pulse(slot, 'strike-pop', 650);
     }
     updateHeartsLabel();
     sound.strike();
-    buzz(35);
-    pulse(pane.el, 'shake', 420);
+    buzz([60, 40, 90]);
+    // Make it unmistakable: the whole screen shakes, flashes red, and a STRIKE stamp slams in.
+    pulse(el, 'screen-shake', 520);
+    const flash = h('div', { class: 'strike-flash', 'aria-hidden': 'true' });
+    const stamp = h('div', { class: 'strike-stamp', 'aria-hidden': 'true' }, h('span', { class: 'stamp-x', html: strikeSvg(true) }), h('span', {}, t('ch.strike', { n: strikes })));
+    el.append(flash, stamp);
+    later(() => flash.remove(), 700);
+    later(() => stamp.remove(), 1000);
     const s = 18 * upp;
     const outer = svgNode('g', { transform: `translate(${p[0].toFixed(1)} ${p[1].toFixed(1)})`, class: 'strike-x' });
     outer.append(
@@ -382,7 +415,7 @@ export function playScreen(pid: string, lid: string): Screen {
     pane.fx.append(outer);
     later(() => outer.remove(), 700);
     if (strikes >= CHALLENGE.hearts) return outOfHearts();
-    voice.say(strikes === CHALLENGE.hearts - 1 ? t('ch.oops2') : t('ch.oops1'));
+    voice.say(quip(strikes === CHALLENGE.hearts - 1 ? 'big.strike2' : 'big.strike1'));
     saveCurrent();
   }
 
@@ -393,14 +426,14 @@ export function playScreen(pid: string, lid: string): Screen {
     store.setCurrent(pid, { levelId: lid, play: Math.max(1, store.plays(pid, lid)) + round.play + 1, seed: newSeed(), found: [], strikes: 0 });
     later(() => {
       sound.outOfHearts();
-      voice.say(t('ch.outSay'));
+      voice.say(quip('big.out'));
       const retry = button({ label: t('ch.tryAgain'), icon: 'replay', text: t('ch.tryAgain'), cls: 'btn-primary btn-big', onTap: () => go({ name: 'play', pid, lid }) });
       const card = h(
         'div',
         { class: 'out-card' },
         svg(buddy.draw('surprised'), '0 0 200 200', 'out-buddy'),
         h('h2', {}, t('ch.outTitle')),
-        h('div', { class: 'out-hearts', html: heartSvg(false).repeat(CHALLENGE.hearts) }),
+        h('div', { class: 'out-hearts', html: strikeSvg(true).repeat(CHALLENGE.hearts) }),
         h('p', {}, t('ch.outText')),
         h('div', { class: 'reward-actions' }, button({ label: t('nav.backMap'), icon: 'map', cls: 'btn-round', onTap: () => go({ name: 'map', pid, wid: world.id }) }), retry),
       );
@@ -486,7 +519,11 @@ export function playScreen(pid: string, lid: string): Screen {
 
   function showLearn(d: Difference, pane: Pane): void {
     // Level captions are English for now, so they keep an English voice.
-    voice.say(d.say ?? d.label, { lang: 'en' });
+    if (isBig()) {
+      // Big kids get a quick quip (the caption bubble still shows what changed).
+      const left = round.diffs.length - foundIds.size;
+      voice.say(quip(left === 1 ? 'big.last' : 'big.found'));
+    } else voice.say(d.say ?? d.label, { lang: 'en' });
     bubble?.remove();
     const ring = shapeRing(d.hit);
     const r = pane.svg.getBoundingClientRect();
@@ -557,7 +594,7 @@ export function playScreen(pid: string, lid: string): Screen {
     if (!target) return;
     if (hintsLeft <= 0) {
       lastHintAt = now;
-      voice.say(t('ch.noHints'));
+      voice.say(quip('big.noHint'));
       return;
     }
     hintsLeft--;
@@ -568,7 +605,7 @@ export function playScreen(pid: string, lid: string): Screen {
     lastHintAt = now;
     buddyBtn.classList.remove('nudge');
     sound.hint();
-    voice.say(t(choose(['play.hint1', 'play.hint2', 'play.hint3', 'play.hint4'])));
+    voice.say(isBig() ? quip('big.hint') : t(choose(['play.hint1', 'play.hint2', 'play.hint3', 'play.hint4'])));
     // A soft glow around the area (not the exact spot) in both pictures.
     const ring = shapeRing(target.hit);
     const R = clamp(Math.max(ring.rx, ring.ry) * 2 + 30, 95, 165);
@@ -636,7 +673,7 @@ export function playScreen(pid: string, lid: string): Screen {
         const d = round.diffs.find((x) => x.id === id);
         if (d) discover(d, null);
       }
-      if (!done) voice.say(t('play.welcomeBack', { n: n - foundIds.size }));
+      if (!done) voice.say(line('play.welcomeBack', 'big.back', { n: n - foundIds.size }));
       return;
     }
     slots.forEach((s, i) => later(() => pulse(s, 'appear', 600), 120 * i));
@@ -653,10 +690,10 @@ export function playScreen(pid: string, lid: string): Screen {
       };
       tip.addEventListener('pointerdown', close, { once: true });
       later(close, 4200);
-      voice.say(challenge ? t('ch.intro', { n }) : t('play.intro', { name: profile.name, n }));
+      voice.say(challenge ? (isBig() ? quip('big.intro', { n }) : t('ch.intro', { n })) : t('play.intro', { name: profile.name, n }));
     } else if (challenge) {
       hearts.forEach((hEl, i) => later(() => pulse(hEl, 'appear', 600), 140 * i + 300));
-      voice.say(t('ch.intro', { n }));
+      voice.say(isBig() ? quip('big.intro', { n }) : t('ch.intro', { n }));
     } else voice.say(t(choose(['play.find1', 'play.find2', 'play.find3']), { n }));
   }
 
