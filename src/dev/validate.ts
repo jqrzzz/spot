@@ -221,7 +221,7 @@ export async function validateWorld(world: World, only?: string | null): Promise
   const warnings: string[] = [];
   const levels: LevelReport[] = [];
   if (!only) {
-    if (world.levels.length !== 5) warnings.push(`world has ${world.levels.length} levels (Version 0.1 expects 5)`);
+    if (world.levels.length < 5 || world.levels.length > 8) warnings.push(`world has ${world.levels.length} levels (aim for 5–8)`);
     const lids = new Set<string>();
     const sids = new Set<string>([world.badge.id]);
     world.levels.forEach((l, i) => {
