@@ -10,6 +10,7 @@ import { button, h, pulse, svg } from '../ui/dom.ts';
 import { go, type Screen } from '../ui/router.ts';
 import { playerChip } from './worlds.ts';
 import { regionOfWorld } from '../atlas/regions.ts';
+import { t } from '../core/i18n.ts';
 
 const LANDSCAPE: [number, number][] = [
   [0.12, 0.66],
@@ -56,7 +57,7 @@ export function mapScreen(pid: string, wid: string): Screen {
   const top = h(
     'header',
     { class: 'topbar' },
-    button({ label: 'Back to worlds', icon: 'back', cls: 'btn-round', onTap: () => go({ name: 'region', pid, rid: regionOfWorld(world.id).id }) }),
+    button({ label: t('nav.backWorlds'), icon: 'back', cls: 'btn-round', onTap: () => go({ name: 'region', pid, rid: regionOfWorld(world.id).id }) }),
     h('div', { class: 'map-title' }, h('span', { class: 'map-name' }, world.name), h('span', { class: 'map-count', html: `${icon('star')}<b>${doneCount}/${levels.length}</b>` })),
     playerChip(pid),
   );
@@ -71,7 +72,7 @@ export function mapScreen(pid: string, wid: string): Screen {
     const node = h('button', {
       type: 'button',
       class: `level-node ${isDone ? 'done' : open ? 'current' : 'locked'}`,
-      'aria-label': open ? `Level ${i + 1}: ${level.title}${isDone ? ' (done)' : ''}` : `Level ${i + 1} (locked)`,
+      'aria-label': open ? t(isDone ? 'map.levelDone' : 'map.level', { n: i + 1, title: level.title }) : t('map.locked', { n: i + 1 }),
       style: { animationDelay: `${i * 70}ms` },
     });
     const face = h('span', { class: 'node-face' });
@@ -79,12 +80,18 @@ export function mapScreen(pid: string, wid: string): Screen {
     else face.innerHTML = `<span class="node-lock">${icon('lock')}</span>`;
     node.append(face, h('span', { class: 'node-num' }, String(i + 1)));
     if (isDone) node.append(h('span', { class: 'node-star', html: icon('star') }));
+    const best = profile.challenge ? store.best(pid, level.id) : 0;
+    if (best) {
+      const row = h('span', { class: 'node-stars', 'aria-hidden': 'true' });
+      for (let k = 0; k < 3; k++) row.append(h('span', { class: k < best ? 'on' : '', html: icon('star') }));
+      node.append(row);
+    }
     node.addEventListener('click', () => {
       if (!open) {
         sound.tap();
         pulse(node, 'wiggle', 600);
         if (currentIndex >= 0) pulse(nodes[currentIndex], 'hop', 700);
-        voice.say('This one is still a secret! Try the glowing one first.');
+        voice.say(t('map.secret'));
         return;
       }
       sound.tap();
@@ -144,8 +151,8 @@ export function mapScreen(pid: string, wid: string): Screen {
     music: world.music,
     enter() {
       layout();
-      if (currentIndex >= 0 && doneCount === 0) voice.say(`Welcome to ${world.name}! Tap the glowing picture to start.`);
-      else if (currentIndex === -1) voice.say(`You finished every picture in ${world.name}! Play any one again.`);
+      if (currentIndex >= 0 && doneCount === 0) voice.say(t('map.welcome', { world: world.name }));
+      else if (currentIndex === -1) voice.say(t('map.allDone', { world: world.name }));
     },
     destroy() {
       ro.disconnect();

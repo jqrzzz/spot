@@ -28,10 +28,11 @@ export const newSeed = (): number => (Math.floor(Math.random() * 0x7fffffff) || 
 /**
  * First play uses the curated set, with every change in the second picture. Replays pick a
  * fresh mix from all candidates and randomly swap which picture holds each change, so a
- * favourite level keeps offering new secrets.
+ * favourite level keeps offering new secrets. `extra` asks for more than the level's findCount
+ * (challenge mode finds one more), capped by the number of candidates.
  */
-export function planRound(level: Level, play: number, seed: number): Round {
-  const n = Math.min(level.findCount, level.differences.length);
+export function planRound(level: Level, play: number, seed: number, extra = 0): Round {
+  const n = Math.min(level.findCount + Math.max(0, extra), level.differences.length);
   if (play <= 0 || level.differences.length <= n) {
     const diffs = level.differences.slice(0, n);
     return { level, play, seed, diffs, flips: new Map(diffs.map((d) => [d.id, false])) };

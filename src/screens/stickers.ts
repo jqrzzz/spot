@@ -8,6 +8,7 @@ import { button, h, pulse, svg } from '../ui/dom.ts';
 import { emptyStickerMarkup, stickerMarkup } from '../ui/sticker.ts';
 import { go, type Screen } from '../ui/router.ts';
 import { playerChip } from './worlds.ts';
+import { t, tn } from '../core/i18n.ts';
 
 export function stickersScreen(pid: string): Screen {
   const el = h('div', { class: 'screen book' });
@@ -17,8 +18,8 @@ export function stickersScreen(pid: string): Screen {
   const top = h(
     'header',
     { class: 'topbar' },
-    button({ label: 'Back to the globe', icon: 'back', cls: 'btn-round', onTap: () => go({ name: 'globe', pid }) }),
-    h('div', { class: 'map-title' }, h('span', { class: 'map-name' }, 'My Stickers'), h('span', { class: 'map-count', html: `${icon('star')}<b>${have}/${all.length}</b>` })),
+    button({ label: t('nav.globe'), icon: 'back', cls: 'btn-round', onTap: () => go({ name: 'globe', pid }) }),
+    h('div', { class: 'map-title' }, h('span', { class: 'map-name' }, t('stickers.title')), h('span', { class: 'map-count', html: `${icon('star')}<b>${have}/${all.length}</b>` })),
     playerChip(pid),
   );
 
@@ -30,14 +31,14 @@ export function stickersScreen(pid: string): Screen {
       const earned = store.hasSticker(pid, s.id);
       const slot = h(
         'button',
-        { type: 'button', class: `sticker-slot ${earned ? 'earned' : 'empty'} ${badge ? 'is-badge' : ''}`, 'aria-label': earned ? s.name : 'Not found yet' },
+        { type: 'button', class: `sticker-slot ${earned ? 'earned' : 'empty'} ${badge ? 'is-badge' : ''}`, 'aria-label': earned ? s.name : t('stickers.notYet') },
         svg(earned ? stickerMarkup(s, badge ? w.theme.sky[1] : w.theme.sky[0]) : emptyStickerMarkup(), '0 0 200 200'),
         h('span', { class: 'sticker-name' }, earned ? s.name : ''),
       );
       slot.addEventListener('click', () => {
         if (!earned) {
           pulse(slot, 'wiggle', 600);
-          voice.say('Finish more pictures to find this sticker!');
+          voice.say(t('stickers.more'));
           return;
         }
         sound.reward();
@@ -50,5 +51,5 @@ export function stickersScreen(pid: string): Screen {
   }
 
   el.append(h('div', { class: 'soft-bg' }), top, pages);
-  return { el, music: 'home', enter: () => voice.say(have ? `You have ${have} sticker${have === 1 ? '' : 's'}!` : 'Finish a picture to get your first sticker!') };
+  return { el, music: 'home', enter: () => voice.say(have ? tn('stickers.count', have) : t('stickers.none')) };
 }
