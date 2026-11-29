@@ -604,8 +604,10 @@ button {
   height: var(--s, 8px);
   border-radius: 50%;
   background: #ffffff;
-  box-shadow: 0 0 6px rgba(160, 170, 230, 0.6);
-  opacity: 0.9;
+  box-shadow:
+    0 0 0 1.5px rgba(167, 150, 230, 0.45),
+    0 1px 6px rgba(120, 110, 200, 0.35);
+  opacity: 0.95;
   animation: snowfall var(--d, 12s) linear infinite;
 }
 @keyframes snowfall {

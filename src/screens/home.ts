@@ -20,7 +20,7 @@ function seasonSnow(): HTMLElement {
   const wrap = h('div', { class: 'season-snow', 'aria-hidden': 'true' });
   for (let i = 0; i < 26; i++) {
     const left = (i * 37 + 11) % 100;
-    wrap.append(h('i', { '--s': `${5 + (i % 4) * 2}px`, '--d': `${10 + ((i * 7) % 9)}s`, '--x': `${((i % 5) - 2) * 14}px`, style: { left: `${left}%`, animationDelay: `${-((i * 1.9) % 14)}s` } }));
+    wrap.append(h('i', { '--s': `${7 + (i % 4) * 3}px`, '--d': `${10 + ((i * 7) % 9)}s`, '--x': `${((i % 5) - 2) * 14}px`, style: { left: `${left}%`, animationDelay: `${-((i * 1.9) % 14)}s` } }));
   }
   return wrap;
 }
