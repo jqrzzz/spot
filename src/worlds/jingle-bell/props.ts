@@ -591,7 +591,7 @@ export function sleigh(x: number, base: number, s: number, color: string = X.red
   a += path('M-108 -110Q-120 -110 -116 -96L-100 -32Q-96 -22 -84 -22H74Q96 -22 100 -44L104 -70Q106 -84 92 -82L40 -76Q24 -74 20 -90L14 -104Q10 -116 -4 -116Z', color, stroke(ln, 4.5));
   a += path('M-96 -40H74Q88 -40 92 -56', 'none', stroke(X.gold, 6));
   a += path('M-104 -96Q-60 -84 0 -104', 'none', stroke(lighten(color, 0.4), 4));
-  a += path('M-60 -60c8 -14 22 -14 26 0c4 -14 18 -14 26 0', 'none', stroke(X.gold, 4));
+  a += star(-34, -64, 13, X.gold, { outline: X.goldDeep, width: 3 }) + path('M-70 -58q6 -10 14 -4M2 -58q-6 -10 -14 -4', 'none', stroke(X.gold, 3.5));
   a += shine(-80, -84, 10, 5);
   return place(a, x, base, s);
 }

@@ -2,9 +2,10 @@ import type { World } from '../core/types.ts';
 import rainbowValley from './rainbow-valley/index.ts';
 import monsterPop from './monster-pop/index.ts';
 import frostlight from './frostlight/index.ts';
+import jingleBell from './jingle-bell/index.ts';
 
 /** The worlds shown in the game, in display order. */
-export const WORLDS: World[] = [rainbowValley, monsterPop, frostlight];
+export const WORLDS: World[] = [rainbowValley, monsterPop, frostlight, jingleBell];
 
 export function findWorld(id: string): World | undefined {
   return WORLDS.find((w) => w.id === id);
