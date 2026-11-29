@@ -1,18 +1,19 @@
 /**
  * Buddies — the player's companion creatures (one per profile).
  *
- * Six original chibi creatures that share one family build: a round "mochi" body with the
+ * Seven original chibi creatures that share one family build: a round "mochi" body with the
  * Little Wonder face low and big, stubby arms, two little feet and a soft cel shade on the
  * lower right (light from the upper left). Each one has a single, bold signature feature so
  * it still reads at 48px: Puff's cloud mane + golden horn, Zing's wings + star tail, Bop's
- * fuzzy outline + horns, Flurry's fox ears + scarf, Mochi's long floppy ears, Pip's star crest.
+ * fuzzy outline + horns, Flurry's fox ears + scarf, Mochi's long floppy ears, Pip's star crest,
+ * Holly's antlers + holly sprig + jingle-bell collar.
  *
  * Drawings use flat fills only (no gradient/clip ids), so any number of buddies can be placed
  * in one document — including hidden ones — without id collisions.
  */
 import { circle, ellipse, face, g, heart, n, path, shadow, shine, sparkle, star, stroke } from '../art/kit.ts';
 
-export type BuddyId = 'puff' | 'zing' | 'bop' | 'flurry' | 'mochi' | 'pip';
+export type BuddyId = 'puff' | 'zing' | 'bop' | 'flurry' | 'mochi' | 'pip' | 'holly';
 export type BuddyMood = 'happy' | 'joy' | 'love' | 'surprised' | 'sleepy' | 'wink';
 
 export interface Buddy {
@@ -712,6 +713,66 @@ const pipSpec: Spec = {
   },
 };
 
+
+/* ================================================================== Holly — Christmas reindeer fawn */
+
+const HOLLY: Skin = { body: '#EDBE96', shade: '#DDA47A', line: '#A8704E' };
+const ANTLER = '#FFE9C4';
+const ANTLER_LINE = '#C99A62';
+const HOLLY_GREEN = '#6CC49A';
+const HOLLY_LINE = '#2F7A62';
+const BERRY = '#F25F78';
+const BERRY_LINE = '#B93A55';
+
+function antler(side: -1 | 1): string {
+  const x = (v: number) => CX + side * v;
+  const d = `M${x(22)} 80C${x(26)} 60 ${x(36)} 46 ${x(44)} 26M${x(32)} 56C${x(44)} 54 ${x(54)} 48 ${x(62)} 36M${x(40)} 38C${x(34)} 30 ${x(32)} 22 ${x(32)} 12`;
+  return path(d, 'none', { ...stroke(ANTLER_LINE, 15) }) + path(d, 'none', { ...stroke(ANTLER, 8) });
+}
+
+function hollySprig(x: number, y: number): string {
+  const leaf = (dir: 1 | -1, rot: number) =>
+    g(path(`M0 0C${8 * dir} -7 ${16 * dir} -3 ${20 * dir} -9C${23 * dir} -2 ${29 * dir} -2 ${33 * dir} -7C${33 * dir} 3 ${26 * dir} 9 ${21 * dir} 9C${23 * dir} 14 ${16 * dir} 16 ${10 * dir} 11C${5 * dir} 11 ${2 * dir} 6 0 0Z`, HOLLY_GREEN, stroke(HOLLY_LINE, 3)), {
+      transform: `translate(${x} ${y}) rotate(${rot})`,
+    });
+  return leaf(1, -18) + leaf(-1, 18) + circle(x - 5, y - 2, 6, BERRY, stroke(BERRY_LINE, 2.6)) + circle(x + 5, y - 3, 6, BERRY, stroke(BERRY_LINE, 2.6)) + circle(x, y + 5, 6, BERRY, stroke(BERRY_LINE, 2.6)) + circle(x - 7, y - 4.5, 1.8, '#fff', { opacity: 0.85 });
+}
+
+const hollySpec: Spec = {
+  skin: HOLLY,
+  cy: 128,
+  hw: 64,
+  hh: 54,
+  faceY: 118,
+  blush: '#FF8FA6',
+  back: () =>
+    antler(-1) +
+    antler(1) +
+    outlined(leaf([CX - 52, 100], [CX - 92, 84], 13, 0.25), HOLLY.body, HOLLY.line) +
+    path(leaf([CX - 56, 99], [CX - 84, 87], 6, 0.2), '#FFC6CF') +
+    outlined(leaf([CX + 52, 100], [CX + 92, 84], 13, 0.25), HOLLY.body, HOLLY.line) +
+    path(leaf([CX + 56, 99], [CX + 84, 87], 6, 0.2), '#FFC6CF'),
+  belly: () =>
+    ellipse(CX, 158, 30, 18, '#FFF3E4') +
+    circle(CX - 46, 128, 3.6, '#FFF3E4', { opacity: 0.9 }) +
+    circle(CX - 40, 142, 2.8, '#FFF3E4', { opacity: 0.9 }) +
+    circle(CX + 44, 132, 3.4, '#FFF3E4', { opacity: 0.9 }),
+  mouth: (_m, x, my) => ellipse(x, my - 9, 6.5, 4.6, '#8E5A52', stroke('#6E4440', 2)) + circle(x - 2.2, my - 10.6, 1.5, '#fff', { opacity: 0.85 }),
+  top: () => {
+    const band = 'M44 150Q100 170 156 150Q161 156 157 163Q100 184 43 163Q39 156 44 150Z';
+    const bx = CX;
+    const by = 172;
+    return (
+      outlined(band, BERRY, BERRY_LINE, 4.5) +
+      path('M60 158Q100 171 140 158', 'none', { ...stroke('#FFFFFF', 3), 'stroke-dasharray': '1 9', opacity: 0.8 }) +
+      outlined(`M${bx - 13} ${by + 6}C${bx - 13} ${by - 8} ${bx - 8} ${by - 14} ${bx} ${by - 14}C${bx + 8} ${by - 14} ${bx + 13} ${by - 8} ${bx + 13} ${by + 6}L${bx + 16} ${by + 9}H${bx - 16}Z`, GOLD, GOLD_LINE, 3.5) +
+      circle(bx, by + 11, 3.6, '#E9B040', stroke(GOLD_LINE, 2)) +
+      ellipse(bx - 5, by - 5, 3.4, 2.2, '#fff', { opacity: 0.8 }) +
+      hollySprig(CX + 38, 42)
+    );
+  },
+};
+
 /* ================================================================== registry */
 
 const make = (spec: Spec) => (mood: BuddyMood = 'happy'): string => build(spec, mood);
@@ -723,10 +784,11 @@ export const BUDDIES: Buddy[] = [
   { id: 'flurry', name: 'Flurry', kind: 'snow fox kit', color: '#CFE6FF', soft: '#F1F8FF', draw: make(flurrySpec) },
   { id: 'mochi', name: 'Mochi', kind: 'cloud bunny', color: '#FFC6DF', soft: '#FFF0F7', draw: make(mochiSpec) },
   { id: 'pip', name: 'Pip', kind: 'star chick', color: '#FFE58C', soft: '#FFFAE3', draw: make(pipSpec) },
+  { id: 'holly', name: 'Holly', kind: 'Christmas reindeer', color: '#F4A3AE', soft: '#FFEEF1', draw: make(hollySpec) },
 ];
 
-/** Starting buddies for the two first players (Jett plays with Zing, June with Puff). */
-export const DEFAULT_BUDDY = { jett: 'zing', june: 'puff' } as const satisfies Record<string, BuddyId>;
+/** Starting buddies for the first players (Jett plays with Zing, June with Puff, Isabella with Holly). */
+export const DEFAULT_BUDDY = { jett: 'zing', june: 'puff', isabella: 'holly' } as const satisfies Record<string, BuddyId>;
 
 export function getBuddy(id: string): Buddy {
   return BUDDIES.find((b) => b.id === id) ?? BUDDIES[0];

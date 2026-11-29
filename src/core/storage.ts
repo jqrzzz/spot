@@ -38,8 +38,10 @@ export interface Settings {
   voice: boolean;
 }
 
-interface SaveData {
+export interface SaveData {
   v: 1;
+  /** Default players already introduced on this device (so a removed one is never re-added). */
+  seeded: string[];
   profiles: Profile[];
   progress: Record<string, ProfileProgress>;
   settings: Settings;
@@ -50,14 +52,21 @@ const BUDDY_IDS = new Set<string>(BUDDIES.map((b) => b.id));
 
 const emptyProgress = (): ProfileProgress => ({ levels: {}, stickers: [], current: null });
 
+/** The players a fresh install starts with. New names added here appear once on existing devices too. */
+const DEFAULT_PROFILES: Profile[] = [
+  { id: 'jett', name: 'Jett', buddy: 'zing' },
+  { id: 'june', name: 'June', buddy: 'puff' },
+  { id: 'isabella', name: 'Isabella', buddy: 'holly' },
+];
+/** Saves written before `seeded` existed had already introduced these players. */
+const LEGACY_SEEDED = ['jett', 'june'];
+
 function defaults(): SaveData {
   return {
     v: 1,
-    profiles: [
-      { id: 'jett', name: 'Jett', buddy: 'zing' },
-      { id: 'june', name: 'June', buddy: 'puff' },
-    ],
-    progress: { jett: emptyProgress(), june: emptyProgress() },
+    seeded: DEFAULT_PROFILES.map((p) => p.id),
+    profiles: DEFAULT_PROFILES.map((p) => ({ ...p })),
+    progress: Object.fromEntries(DEFAULT_PROFILES.map((p) => [p.id, emptyProgress()])),
     settings: { sfx: true, music: true, voice: true },
   };
 }
@@ -65,7 +74,7 @@ function defaults(): SaveData {
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** Defensive parse: anything malformed falls back to sensible defaults instead of crashing. */
-function sanitize(raw: unknown): SaveData {
+export function sanitize(raw: unknown): SaveData {
   const base = defaults();
   if (!isObj(raw) || raw.v !== 1) return base;
   const profiles: Profile[] = Array.isArray(raw.profiles)
@@ -100,13 +109,28 @@ function sanitize(raw: unknown): SaveData {
       : null;
     progress[p.id] = { levels, stickers: Array.isArray(r.stickers) ? [...new Set(r.stickers.map(String))] : [], current: cur };
   }
-  const s = isObj(raw.settings) ? raw.settings : {};
+  if (!profiles.length) return { ...base, settings: settingsOf(raw) };
+  // Introduce default players this device has never seen (e.g. Isabella on a Jett & June save).
+  const seeded = new Set(Array.isArray(raw.seeded) ? raw.seeded.map(String) : LEGACY_SEEDED);
+  for (const d of DEFAULT_PROFILES) {
+    if (seeded.has(d.id)) continue;
+    seeded.add(d.id);
+    if (profiles.some((p) => p.id === d.id)) continue;
+    profiles.push({ ...d });
+    progress[d.id] = emptyProgress();
+  }
   return {
     v: 1,
-    profiles: profiles.length ? profiles : base.profiles,
-    progress: profiles.length ? progress : base.progress,
-    settings: { sfx: s.sfx !== false, music: s.music !== false, voice: s.voice !== false },
+    seeded: [...seeded],
+    profiles,
+    progress,
+    settings: settingsOf(raw),
   };
+}
+
+function settingsOf(raw: Record<string, unknown>): Settings {
+  const s = isObj(raw.settings) ? raw.settings : {};
+  return { sfx: s.sfx !== false, music: s.music !== false, voice: s.voice !== false };
 }
 
 function read(): SaveData {
