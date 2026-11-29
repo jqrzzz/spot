@@ -9,6 +9,8 @@ import { button, h, pulse, svg } from '../ui/dom.ts';
 import { go, type Screen } from '../ui/router.ts';
 import { openSettings } from './settings.ts';
 import { holly } from '../worlds/jingle-bell/props.ts';
+import { t } from '../core/i18n.ts';
+import { langPicker } from '../ui/flags.ts';
 
 /** December 1 – January 6 (Twelfth Night), on this device's calendar. */
 export function isChristmasSeason(d = new Date()): boolean {
@@ -31,7 +33,7 @@ export function homeScreen(): Screen {
   bg.append(svg(titleArt(), '0 0 1200 800', 'bg-svg', { preserveAspectRatio: 'xMidYMid slice', 'aria-hidden': 'true' }));
 
   const gear = button({
-    label: 'Grown-ups: settings',
+    label: t('home.settings'),
     icon: 'gear',
     cls: 'btn-round btn-soft corner-tr',
     onTap: () => openSettings(() => go({ name: 'home' }, { replace: true })),
@@ -47,7 +49,7 @@ export function homeScreen(): Screen {
     const festive = p.buddy === 'holly';
     const card = h(
       'button',
-      { type: 'button', class: festive ? 'profile-card festive' : 'profile-card', '--tint': b.soft, '--tint-deep': b.color, 'aria-label': `Play as ${p.name}` },
+      { type: 'button', class: festive ? 'profile-card festive' : 'profile-card', '--tint': b.soft, '--tint-deep': b.color, 'aria-label': t('home.playAs', { name: p.name }) },
       h('span', { class: 'profile-buddy' }, happy, joy),
       h('span', { class: 'profile-name' }, p.name),
       stickers ? h('span', { class: 'profile-stickers', html: `${icon('star')}<b>${stickers}</b>` }) : null,
@@ -59,8 +61,8 @@ export function homeScreen(): Screen {
       sound.tap();
       card.classList.add('chosen');
       pulse(card, 'squish', 420);
-      voice.say(`Hi ${p.name}! Let's explore!`);
-      window.setTimeout(() => go({ name: 'worlds', pid: p.id }), 650);
+      voice.say(t('home.hi', { name: p.name }));
+      window.setTimeout(() => go({ name: 'globe', pid: p.id }), 650);
     });
     cards.append(card);
   }
@@ -68,6 +70,7 @@ export function homeScreen(): Screen {
   el.append(bg);
   if (isChristmasSeason()) el.append(seasonSnow());
   el.append(
+    langPicker(() => go({ name: 'home' }, { replace: true }), 'corner-tl'),
     gear,
     h(
       'main',
@@ -76,9 +79,9 @@ export function homeScreen(): Screen {
         'div',
         { class: 'brand' },
         h('h1', { class: 'logo-wrap', 'aria-label': 'Little Wonder' }, svg(logo(), '0 0 600 260', 'logo', { 'aria-hidden': 'true' })),
-        h('p', { class: 'tagline' }, 'A World of Tiny Discoveries'),
+        h('p', { class: 'tagline' }, t('app.tagline')),
       ),
-      h('div', { class: 'chooser' }, h('h2', { class: 'who' }, 'Who’s playing?'), cards),
+      h('div', { class: 'chooser' }, h('h2', { class: 'who' }, t('home.who')), cards),
     ),
   );
   return { el, music: 'home' };

@@ -5,6 +5,8 @@ import { findLevel, findWorld } from './worlds/registry.ts';
 import { startRouter, type Route, type Screen } from './ui/router.ts';
 import { homeScreen } from './screens/home.ts';
 import { worldsScreen } from './screens/worlds.ts';
+import { globeScreen } from './screens/globe.ts';
+import { findRegion } from './atlas/regions.ts';
 import { mapScreen } from './screens/map.ts';
 import { playScreen } from './screens/play.ts';
 import { stickersScreen } from './screens/stickers.ts';
@@ -25,13 +27,17 @@ function render(route: Route): Screen {
   if (route.name === 'home') return homeScreen();
   if (!store.profile(route.pid)) return homeScreen();
   switch (route.name) {
+    case 'globe':
+      return globeScreen(route.pid);
+    case 'region':
+      return findRegion(route.rid)?.worlds.length ? worldsScreen(route.pid, route.rid) : globeScreen(route.pid);
     case 'worlds':
       return worldsScreen(route.pid);
     case 'map':
-      return findWorld(route.wid)?.levels.length ? mapScreen(route.pid, route.wid) : worldsScreen(route.pid);
+      return findWorld(route.wid)?.levels.length ? mapScreen(route.pid, route.wid) : globeScreen(route.pid);
     case 'play': {
       const f = findLevel(route.lid);
-      if (!f) return worldsScreen(route.pid);
+      if (!f) return globeScreen(route.pid);
       const open = f.index === 0 || store.isDone(route.pid, f.world.levels[f.index - 1].id);
       return open ? playScreen(route.pid, route.lid) : mapScreen(route.pid, f.world.id);
     }

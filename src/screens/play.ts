@@ -16,6 +16,45 @@ import { icon } from '../identity/icons.ts';
 import { button, h, pulse, reducedMotion, svg, svgNode, wait } from '../ui/dom.ts';
 import { go, type Screen } from '../ui/router.ts';
 import { celebrate } from './celebrate.ts';
+import { addStrings, t } from '../core/i18n.ts';
+
+/** Challenge mode (for older kids): hearts per run, one extra difference, hints per run. */
+export const CHALLENGE = { hearts: 3, extra: 1, hints: 1 } as const;
+const MISS_DEBOUNCE_MS = 450;
+const MISS_DEBOUNCE_PX = 40;
+
+addStrings({
+  en: {
+    'ch.hearts': '{n} of {total} hearts left',
+    'ch.intro': 'Challenge! Find {n} differences. You have 3 hearts, and every wrong tap costs one. Ready?',
+    'ch.oops1': 'Oops! Not there.',
+    'ch.oops2': 'Careful! Only one heart left!',
+    'ch.outTitle': 'Out of hearts!',
+    'ch.outText': 'New differences are hiding. You can do it!',
+    'ch.outSay': 'Oh no, out of hearts! Let’s try again. New differences are hiding!',
+    'ch.tryAgain': 'Try again',
+    'ch.noHints': 'No more hints this time. You can do it!',
+    'ch.hintsLeft': '{n} hint left',
+  },
+  es: {
+    'ch.hearts': 'Quedan {n} de {total} corazones',
+    'ch.intro': '¡Desafío! Encuentra {n} diferencias. Tienes 3 corazones y cada toque equivocado cuesta uno. ¿Listo?',
+    'ch.oops1': '¡Uy! Ahí no.',
+    'ch.oops2': '¡Cuidado! ¡Solo queda un corazón!',
+    'ch.outTitle': '¡Sin corazones!',
+    'ch.outText': 'Hay diferencias nuevas escondidas. ¡Tú puedes!',
+    'ch.outSay': '¡Oh, no, se acabaron los corazones! Probemos otra vez. ¡Hay diferencias nuevas escondidas!',
+    'ch.tryAgain': 'Otra vez',
+    'ch.noHints': 'No hay más pistas esta vez. ¡Tú puedes!',
+    'ch.hintsLeft': 'Queda {n} pista',
+  },
+});
+
+/** A heart for the challenge bar (full or cracked). */
+const heartSvg = (full: boolean): string =>
+  `<svg viewBox="0 0 40 36" aria-hidden="true"><path d="M20 33C6 23 2 16 3.5 10.5 5.3 4 13.6 2.4 20 9c6.4-6.6 14.7-5 16.5 1.5C38 16 34 23 20 33Z" fill="${full ? '#FF7BA9' : '#E9E1F5'}" stroke="${full ? '#D94C82' : '#C9BDE0'}" stroke-width="2.6" stroke-linejoin="round"/>` +
+  (full ? '<ellipse cx="12" cy="11" rx="4" ry="2.6" fill="#fff" opacity=".75" transform="rotate(-30 12 11)"/>' : '<path d="M20 9l-3 7 5 4-4 7" fill="none" stroke="#C9BDE0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>') +
+  '</svg>';
 
 interface View {
   x: number;
@@ -50,20 +89,27 @@ export function playScreen(pid: string, lid: string): Screen {
   const { world, index } = found;
   const level = world.levels[index];
   const buddy = getBuddy(profile.buddy);
+  const challenge = !!profile.challenge;
+  const extra = challenge ? CHALLENGE.extra : 0;
 
   /* ---------------------------------------------------------------- round */
   const progress = store.progress(pid);
   const firstEver = Object.keys(progress.levels).length === 0 && !progress.current;
   let round: Round;
   let resumeIds: string[] = [];
+  let strikes = 0;
   if (progress.current && progress.current.levelId === lid) {
-    round = planRound(level, progress.current.play, progress.current.seed);
+    round = planRound(level, progress.current.play, progress.current.seed, extra);
     const ids = new Set(round.diffs.map((d) => d.id));
     resumeIds = progress.current.found.filter((id) => ids.has(id));
+    strikes = challenge ? Math.min(CHALLENGE.hearts - 1, progress.current.strikes ?? 0) : 0;
   } else {
-    round = planRound(level, store.plays(pid, lid), newSeed());
+    round = planRound(level, store.plays(pid, lid), newSeed(), extra);
     store.setCurrent(pid, { levelId: lid, play: round.play, seed: round.seed, found: [] });
   }
+  let hintsLeft = challenge ? CHALLENGE.hints : Infinity;
+  let lastMiss: { at: number; x: number; y: number } | null = null;
+  const saveCurrent = () => store.setCurrent(pid, { levelId: lid, play: round.play, seed: round.seed, found: [...foundIds], strikes });
   const foundIds = new Set<string>();
 
   /* ---------------------------------------------------------------- state */
@@ -94,27 +140,40 @@ export function playScreen(pid: string, lid: string): Screen {
     '--deep': world.theme.deep,
   });
 
-  const mapBtn = button({ label: 'Back to the map', icon: 'map', cls: 'btn-round', onTap: () => go({ name: 'map', pid, wid: world.id }) });
-  const progressEl = h('div', { class: 'progress', role: 'status', 'aria-live': 'polite', 'aria-label': `0 of ${round.diffs.length} found` });
+  const mapBtn = button({ label: t('nav.backMap'), icon: 'map', cls: 'btn-round', onTap: () => go({ name: 'map', pid, wid: world.id }) });
+  const progressEl = h('div', { class: 'progress', role: 'status', 'aria-live': 'polite', 'aria-label': t('play.found', { n: 0, total: round.diffs.length }) });
+  const heartsEl = h('div', { class: 'hearts', role: 'status', 'aria-live': 'polite' });
+  const hearts = challenge
+    ? Array.from({ length: CHALLENGE.hearts }, (_, i) => {
+        const hEl = h('span', { class: `heart ${i < CHALLENGE.hearts - strikes ? 'full' : 'lost'}`, html: heartSvg(i < CHALLENGE.hearts - strikes) });
+        heartsEl.append(hEl);
+        return hEl;
+      })
+    : [];
+  const updateHeartsLabel = () => heartsEl.setAttribute('aria-label', t('ch.hearts', { n: CHALLENGE.hearts - strikes, total: CHALLENGE.hearts }));
+  if (challenge) updateHeartsLabel();
   const slots = round.diffs.map(() => {
     const s = h('span', { class: 'slot', html: icon('star') });
     progressEl.append(s);
     return s;
   });
-  const buddyBtn = h('button', { type: 'button', class: 'buddy-btn', 'aria-label': `Ask ${buddy.name} for a hint`, title: `Hint from ${buddy.name}` });
+  const buddyBtn = h('button', { type: 'button', class: 'buddy-btn', 'aria-label': t('play.askHint', { name: buddy.name }), title: t('play.hintFrom', { name: buddy.name }) });
   const buddyHappy = svg(buddy.draw('happy'), '0 0 200 200', 'mood mood-happy');
   const buddyJoy = svg(buddy.draw('joy'), '0 0 200 200', 'mood mood-joy');
   buddyBtn.append(h('span', { class: 'buddy-glow' }), buddyHappy, buddyJoy, h('span', { class: 'buddy-tip', html: icon('sparkle') }));
+  const hintCount = challenge ? h('span', { class: 'hint-count', 'aria-hidden': 'true' }, String(hintsLeft)) : null;
+  if (hintCount) buddyBtn.append(hintCount);
 
-  const bar = h('header', { class: 'play-bar' }, mapBtn, progressEl, buddyBtn);
+  const bar = h('header', { class: 'play-bar' }, mapBtn, h('div', { class: 'bar-mid' }, progressEl, challenge ? heartsEl : null), buddyBtn);
   const stage = h('div', { class: 'stage' });
   const panes: Pane[] = [makePane(0), makePane(1)];
-  const zoomBtn = button({ label: 'Zoom out', icon: 'zoom-out', cls: 'btn-round zoom-reset', onTap: () => animateView(FULL) });
+  const zoomBtn = button({ label: t('play.zoomOut'), icon: 'zoom-out', cls: 'btn-round zoom-reset', onTap: () => animateView(FULL) });
   stage.append(panes[0].el, panes[1].el, zoomBtn);
   const bg = h('div', { class: 'play-bg', 'aria-hidden': 'true' });
   [[4, 12], [12, 88], [22, 6], [34, 94], [50, 4], [63, 92], [76, 8], [88, 90], [96, 22], [93, 70], [3, 55], [52, 96]].forEach(([x, y], i) =>
     bg.append(h('i', { class: 'twinkle', html: icon('sparkle'), style: { left: `${x}%`, top: `${y}%`, animationDelay: `${(i * 0.73) % 4.4}s` } })),
   );
+  el.classList.toggle('challenge', challenge);
   el.append(bg, bar, stage);
 
   function makePane(i: 0 | 1): Pane {
@@ -127,7 +186,7 @@ export function playScreen(pid: string, lid: string): Screen {
         `</linearGradient><radialGradient id="${prefix}-glow"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".55" stop-color="#FFF3B0" stop-opacity=".45"/><stop offset="1" stop-color="#FFE07A" stop-opacity="0"/></radialGradient></defs></g>`,
       `0 0 ${SCENE_W} ${SCENE_H}`,
       'pic',
-      { role: 'img', 'aria-label': i === 0 ? 'First picture' : 'Second picture' },
+      { role: 'img', 'aria-label': i === 0 ? t('play.firstPic') : t('play.secondPic') },
     );
     const paneEl = h('div', { class: `pane pane-${i}` });
     paneEl.append(pic);
@@ -285,10 +344,69 @@ export function playScreen(pid: string, lid: string): Screen {
     const now = performance.now();
     if (now < calmUntil) return;
     const { p, upp } = toScene(pane, cx, cy);
+    const slop = (pointerType === 'mouse' ? MOUSE_SLOP_PX : TOUCH_SLOP_PX) * upp;
     const unfound = round.diffs.filter((d) => !foundIds.has(d.id));
-    const i = pickHit(unfound, p, (pointerType === 'mouse' ? MOUSE_SLOP_PX : TOUCH_SLOP_PX) * upp);
-    if (i >= 0) discover(unfound[i], pane);
-    else miss(pane, p, upp, now);
+    const i = pickHit(unfound, p, slop);
+    if (i >= 0) return discover(unfound[i], pane);
+    // Tapping something already found is never a mistake.
+    const foundList = round.diffs.filter((d) => foundIds.has(d.id));
+    const onFound = pickHit(foundList, p, slop) >= 0;
+    if (challenge && !onFound) {
+      // An accidental double-tap on the same spot only costs one heart.
+      const dup = lastMiss && now - lastMiss.at < MISS_DEBOUNCE_MS && Math.hypot(cx - lastMiss.x, cy - lastMiss.y) < MISS_DEBOUNCE_PX;
+      lastMiss = { at: now, x: cx, y: cy };
+      if (!dup) return strike(pane, p, upp);
+    }
+    miss(pane, p, upp, now);
+  }
+
+  /** Challenge mode: a wrong tap costs a heart; the last heart restarts the run with fresh differences. */
+  function strike(pane: Pane, p: Point, upp: number): void {
+    strikes++;
+    const heart = hearts[CHALLENGE.hearts - strikes];
+    if (heart) {
+      heart.className = 'heart lost';
+      heart.innerHTML = heartSvg(false);
+      pulse(heart, 'heart-break', 650);
+    }
+    updateHeartsLabel();
+    sound.strike();
+    buzz(35);
+    pulse(pane.el, 'shake', 420);
+    const s = 18 * upp;
+    const outer = svgNode('g', { transform: `translate(${p[0].toFixed(1)} ${p[1].toFixed(1)})`, class: 'strike-x' });
+    outer.append(
+      svgNode('path', { d: `M${-s} ${-s}L${s} ${s}M${s} ${-s}L${-s} ${s}`, stroke: '#fff', 'stroke-width': (11 * upp).toFixed(2), 'stroke-linecap': 'round', fill: 'none' }),
+      svgNode('path', { d: `M${-s} ${-s}L${s} ${s}M${s} ${-s}L${-s} ${s}`, stroke: '#F25F8B', 'stroke-width': (6 * upp).toFixed(2), 'stroke-linecap': 'round', fill: 'none' }),
+    );
+    pane.fx.append(outer);
+    later(() => outer.remove(), 700);
+    if (strikes >= CHALLENGE.hearts) return outOfHearts();
+    voice.say(strikes === CHALLENGE.hearts - 1 ? t('ch.oops2') : t('ch.oops1'));
+    saveCurrent();
+  }
+
+  function outOfHearts(): void {
+    done = true;
+    buddyBtn.classList.remove('nudge');
+    // The next run starts over with a fresh mix of differences (not the same answers again).
+    store.setCurrent(pid, { levelId: lid, play: Math.max(1, store.plays(pid, lid)) + round.play + 1, seed: newSeed(), found: [], strikes: 0 });
+    later(() => {
+      sound.outOfHearts();
+      voice.say(t('ch.outSay'));
+      const retry = button({ label: t('ch.tryAgain'), icon: 'replay', text: t('ch.tryAgain'), cls: 'btn-primary btn-big', onTap: () => go({ name: 'play', pid, lid }) });
+      const card = h(
+        'div',
+        { class: 'out-card' },
+        svg(buddy.draw('surprised'), '0 0 200 200', 'out-buddy'),
+        h('h2', {}, t('ch.outTitle')),
+        h('div', { class: 'out-hearts', html: heartSvg(false).repeat(CHALLENGE.hearts) }),
+        h('p', {}, t('ch.outText')),
+        h('div', { class: 'reward-actions' }, button({ label: t('nav.backMap'), icon: 'map', cls: 'btn-round', onTap: () => go({ name: 'map', pid, wid: world.id }) }), retry),
+      );
+      el.append(h('div', { class: 'out-of-hearts', role: 'dialog', 'aria-label': t('ch.outTitle') }, card));
+      later(() => retry.focus(), 400);
+    }, 650);
   }
 
   /** Wrong taps: just a tiny neutral ripple. A burst of random tapping quietly pauses taps for a moment. */
@@ -316,7 +434,7 @@ export function playScreen(pid: string, lid: string): Screen {
     const slot = slots[k];
     slot.classList.add('filled');
     if (animate) pulse(slot, 'pop', 700);
-    progressEl.setAttribute('aria-label', `${foundIds.size} of ${round.diffs.length} found`);
+    progressEl.setAttribute('aria-label', t('play.found', { n: foundIds.size, total: round.diffs.length }));
     if (animate && tapped) {
       sound.found(k);
       buzz(14);
@@ -325,7 +443,7 @@ export function playScreen(pid: string, lid: string): Screen {
       if (d.count) void countUp(d);
       lastFindAt = performance.now();
       buddyBtn.classList.remove('nudge');
-      store.setCurrent(pid, { levelId: lid, play: round.play, seed: round.seed, found: [...foundIds] });
+      saveCurrent();
     }
     if (foundIds.size === round.diffs.length) void finish(animate);
   }
@@ -367,7 +485,8 @@ export function playScreen(pid: string, lid: string): Screen {
   }
 
   function showLearn(d: Difference, pane: Pane): void {
-    voice.say(d.say ?? d.label);
+    // Level captions are English for now, so they keep an English voice.
+    voice.say(d.say ?? d.label, { lang: 'en' });
     bubble?.remove();
     const ring = shapeRing(d.hit);
     const r = pane.svg.getBoundingClientRect();
@@ -436,10 +555,20 @@ export function playScreen(pid: string, lid: string): Screen {
     if (now - lastHintAt < 3000) return;
     const target = round.diffs.find((d) => !foundIds.has(d.id));
     if (!target) return;
+    if (hintsLeft <= 0) {
+      lastHintAt = now;
+      voice.say(t('ch.noHints'));
+      return;
+    }
+    hintsLeft--;
+    if (hintCount) {
+      hintCount.textContent = String(hintsLeft);
+      buddyBtn.classList.toggle('no-hints', hintsLeft <= 0);
+    }
     lastHintAt = now;
     buddyBtn.classList.remove('nudge');
     sound.hint();
-    voice.say(choose(['Look over here!', 'Try looking here!', 'Something is different here!', 'Look closely around here!']));
+    voice.say(t(choose(['play.hint1', 'play.hint2', 'play.hint3', 'play.hint4'])));
     // A soft glow around the area (not the exact spot) in both pictures.
     const ring = shapeRing(target.hit);
     const R = clamp(Math.max(ring.rx, ring.ry) * 2 + 30, 95, 165);
@@ -461,7 +590,7 @@ export function playScreen(pid: string, lid: string): Screen {
   });
 
   const nudgeTimer = window.setInterval(() => {
-    if (done || destroyed) return;
+    if (done || destroyed || challenge) return;
     const now = performance.now();
     if (now - lastFindAt > NUDGE_AFTER_MS && now - lastHintAt > NUDGE_AFTER_MS) buddyBtn.classList.add('nudge');
   }, 2000);
@@ -470,7 +599,8 @@ export function playScreen(pid: string, lid: string): Screen {
   async function finish(animate: boolean): Promise<void> {
     done = true;
     buddyBtn.classList.remove('nudge');
-    const newSticker = store.completeLevel(pid, lid, level.sticker.id);
+    const stars = challenge ? Math.max(1, CHALLENGE.hearts - strikes) : undefined;
+    const newSticker = store.completeLevel(pid, lid, level.sticker.id, stars);
     const worldDone = world.levels.every((l) => store.isDone(pid, l.id));
     const newBadge = worldDone ? store.award(pid, world.badge.id) : false;
     await wait(animate ? 1100 : 250);
@@ -486,6 +616,7 @@ export function playScreen(pid: string, lid: string): Screen {
       profile,
       buddy,
       newSticker,
+      stars,
       badge: newBadge ? world.badge : null,
       onNext: () => {
         const next = world.levels[index + 1];
@@ -505,7 +636,7 @@ export function playScreen(pid: string, lid: string): Screen {
         const d = round.diffs.find((x) => x.id === id);
         if (d) discover(d, null);
       }
-      if (!done) voice.say(`Welcome back! ${n - foundIds.size} more to find!`);
+      if (!done) voice.say(t('play.welcomeBack', { n: n - foundIds.size }));
       return;
     }
     slots.forEach((s, i) => later(() => pulse(s, 'appear', 600), 120 * i));
@@ -513,7 +644,7 @@ export function playScreen(pid: string, lid: string): Screen {
       const tip = h(
         'div',
         { class: 'first-tip', role: 'note' },
-        h('div', { class: 'first-tip-card' }, svg(buddy.draw('joy'), '0 0 200 200', 'first-tip-buddy'), h('p', {}, 'Find what is different!'), h('p', { class: 'small' }, 'Tap it in either picture')),
+        h('div', { class: 'first-tip-card' }, svg(buddy.draw('joy'), '0 0 200 200', 'first-tip-buddy'), h('p', {}, t('play.tipFind')), h('p', { class: 'small' }, t('play.tipTap'))),
       );
       el.append(tip);
       const close = () => {
@@ -522,8 +653,11 @@ export function playScreen(pid: string, lid: string): Screen {
       };
       tip.addEventListener('pointerdown', close, { once: true });
       later(close, 4200);
-      voice.say(`Hi ${profile.name}! Look at the two pictures. Can you find ${n} things that are different? Tap them!`);
-    } else voice.say(choose([`Can you find ${n} differences?`, `Find ${n} differences!`, `${n} little differences are hiding!`]));
+      voice.say(challenge ? t('ch.intro', { n }) : t('play.intro', { name: profile.name, n }));
+    } else if (challenge) {
+      hearts.forEach((hEl, i) => later(() => pulse(hEl, 'appear', 600), 140 * i + 300));
+      voice.say(t('ch.intro', { n }));
+    } else voice.say(t(choose(['play.find1', 'play.find2', 'play.find3']), { n }));
   }
 
   // Dev-only hook for automated play-tests (stripped from production builds).
@@ -534,6 +668,8 @@ export function playScreen(pid: string, lid: string): Screen {
       flips: Object.fromEntries(round.flips),
       view: () => ({ ...view }),
       found: () => [...foundIds],
+      strikes: () => strikes,
+      challenge,
     };
   }
 

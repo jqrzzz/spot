@@ -47,7 +47,15 @@ try {
   const font = await page.evaluate(async () => (await document.fonts.ready, [...document.fonts].some((f) => f.family.includes('Fredoka') && f.status === 'loaded')));
   if (!font) bad('Fredoka font did not load');
   await page.locator('.profile-card').first().tap();
-  await page.waitForSelector('.world-card');
+  // Travel: globe -> North Pole pin -> "Let's go!" -> that region's worlds.
+  await page.waitForSelector('.screen.globe');
+  await page.waitForTimeout(1200);
+  await page.locator('.screen.globe button[aria-label="Fly to North Pole"]').first().focus();
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.gc-go');
+  await page.waitForTimeout(600);
+  await page.locator('.gc-go').first().tap();
+  await page.waitForSelector('.world-card', { timeout: 15000 });
   await page.locator('.world-card').first().tap();
   await page.waitForSelector('.level-node.current');
   await page.locator('.level-node.current').first().tap();

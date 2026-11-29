@@ -51,6 +51,11 @@ try {
     await shot('1-home');
 
     await tapEl('.profile-card');
+    await page.waitForSelector('.screen.globe');
+    await page.waitForTimeout(1200);
+    await shot('2-globe');
+    // Every world on one screen (the globe's regions each show a subset).
+    await page.goto(`${h.base}/#/p/jett/worlds`);
     await page.waitForSelector('.screen.worlds .world-card');
     await page.waitForTimeout(800);
     await shot('2-worlds');

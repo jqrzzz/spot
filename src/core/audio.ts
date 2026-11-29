@@ -208,6 +208,22 @@ class AudioEngine {
     this.bell(midi(91), t + 0.42, 1.6, 0.08);
   }
 
+  /** Challenge mode: a wrong tap costs a heart. A soft, round "boop-oop", never harsh. */
+  strike(): void {
+    const t = this.now();
+    if (t === null) return;
+    this.voice('triangle', midi(62), t, 0.006, 0.16, 0.12, this.sfxBus, midi(57));
+    this.voice('sine', midi(55), t + 0.11, 0.006, 0.24, 0.12, this.sfxBus, midi(50));
+  }
+
+  /** Challenge mode: all hearts used. A playful descending "wah-wah-wah". */
+  outOfHearts(): void {
+    const t = this.now();
+    if (t === null) return;
+    [67, 66, 65].forEach((m, i) => this.voice('triangle', midi(m), t + i * 0.26, 0.01, 0.24, 0.1, this.sfxBus, midi(m - 0.6)));
+    this.voice('triangle', midi(64), t + 0.8, 0.02, 0.7, 0.1, this.sfxBus, midi(62));
+  }
+
   /** Soft whoosh for screen changes. */
   whoosh(): void {
     const t = this.now();
