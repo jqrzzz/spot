@@ -465,6 +465,47 @@ const SONGS: Record<Track, SongFactory> = {
       if (beat === 5 && sparkle < 9) a.mBell(ch[3] + 24, t, 1.6, 0.025);
     },
   }),
+  // Coral Cove: an original, breezy island groove with steel-drum-like notes (F major).
+  reef: (a) => ({
+    bpm: 100,
+    chords: [
+      [41, 57, 60, 65],
+      [46, 58, 62, 65],
+      [48, 60, 64, 67],
+      [41, 57, 60, 65],
+      [38, 57, 62, 65],
+      [46, 58, 62, 65],
+      [48, 58, 64, 67],
+      [41, 57, 60, 65],
+    ],
+    play(step, ch, t, beat) {
+      // syncopated bass
+      const bass = [ch[0], -1, -1, ch[0] + 7, -1, ch[0] + 12, ch[0] + 7, -1];
+      if (bass[beat] > 0) a.mTone('triangle', bass[beat], t, 0.01, 0.3, 0.1);
+      // "steel pan": short triangle + sine plinks on the off-beats
+      if (beat % 2 === 1) {
+        const n = ch[1 + ((beat >> 1) % 3)] + 12;
+        a.mTone('triangle', n, t, 0.003, 0.28, 0.04);
+        a.mTone('sine', n + 12, t, 0.003, 0.18, 0.02);
+      }
+      // shaker
+      a.mHat(t, beat % 2 ? 0.006 : 0.011);
+      // original melody
+      const bar = Math.floor(step / 8) % 8;
+      const mel: number[][] = [
+        [77, -1, 81, -1, 84, 81, -1, 77],
+        [82, -1, 81, -1, 77, -1, -1, -1],
+        [79, -1, 84, -1, 88, -1, 84, 79],
+        [81, -1, -1, -1, 77, -1, -1, -1],
+        [74, -1, 77, -1, 81, -1, 86, -1],
+        [82, 81, 79, -1, 77, -1, -1, -1],
+        [79, -1, 82, -1, 84, -1, 88, -1],
+        [89, -1, -1, -1, -1, -1, -1, -1],
+      ];
+      const m = mel[bar][beat];
+      if (m > 0) a.mBell(m, t, 0.9, 0.05);
+    },
+  }),
   // Jingle Bell Village: an original, bouncy Christmas music box with sleigh bells (G major).
   jingle: (a) => ({
     bpm: 112,
