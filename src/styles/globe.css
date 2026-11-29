@@ -1,0 +1,467 @@
+/* ==========================================================================
+   Travel globe — spinning pastel world, pins, balloon and region cards.
+   ========================================================================== */
+
+.globe .globe-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.globe-head {
+  flex: 0 0 auto;
+  text-align: center;
+}
+
+.globe .screen-title {
+  margin-bottom: 2px;
+}
+
+.globe-hint {
+  margin: 0 16px 4px;
+  font-size: clamp(15px, 2.1vmin, 20px);
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.globe-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  touch-action: none;
+  cursor: grab;
+}
+
+.globe-stage.dragging {
+  cursor: grabbing;
+}
+
+.globe-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.gl-isles {
+  fill: #c9f5b8;
+}
+
+/* ------------------------------------------------------------------ sky: clouds & sparkles */
+
+.globe-sky {
+  position: absolute;
+  inset: -4% 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 5;
+}
+
+.gl-cloud {
+  position: absolute;
+  left: 0;
+  width: calc(190px * var(--s, 1));
+  opacity: 0.82;
+  animation: gl-drift 50s linear infinite;
+  filter: drop-shadow(0 4px 6px rgba(61, 44, 82, 0.08));
+}
+
+.gl-spark {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  animation: gl-twinkle 2.6s ease-in-out infinite;
+}
+
+@keyframes gl-drift {
+  from {
+    transform: translateX(-160px);
+  }
+  to {
+    transform: translateX(calc(100vw + 40px));
+  }
+}
+
+@keyframes gl-twinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.6) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1) rotate(20deg);
+  }
+}
+
+/* ------------------------------------------------------------------ pins */
+
+.globe-pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.globe-pin {
+  --w: max(48px, calc(var(--pin, 56px) * 0.92));
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--w);
+  height: calc(var(--pin, 56px) + 4px);
+  margin-left: calc(var(--w) / -2);
+  margin-top: calc(var(--pin, 56px) * -0.98);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  transform-origin: 50% calc(100% - 4px);
+  transition: opacity 0.22s;
+  will-change: transform;
+}
+
+.globe-pin.far {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.globe-pin:focus-visible {
+  outline: none;
+}
+
+.globe-pin:focus-visible .pin-bob {
+  outline: 4px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 50% 50% 40% 40%;
+}
+
+.pin-bob {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+}
+
+.pin-svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.globe-pin.open .pin-bob {
+  animation: gl-bob 1.8s ease-in-out infinite;
+}
+
+.globe-pin.open .pin-bob::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  width: 150%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, var(--pc) 36%, transparent 68%);
+  transform: translate(-50%, -50%);
+  animation: gl-glow 1.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.globe-pin.soon .pin-svg {
+  opacity: 0.9;
+}
+
+.globe-pin.squish .pin-bob {
+  animation: squish 0.42s var(--ease-squish);
+}
+
+@keyframes gl-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-14%);
+  }
+}
+
+@keyframes gl-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(0.85);
+  }
+  50% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+}
+
+/* ------------------------------------------------------------------ balloon */
+
+.globe-balloon {
+  --bh: var(--balloon, 110px);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 250;
+  width: calc(var(--bh) * 0.777);
+  height: var(--bh);
+  margin-left: calc(var(--bh) * -0.3885);
+  margin-top: calc(var(--bh) * -1 - var(--pin, 56px) * 0.95);
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  transition:
+    opacity 0.3s,
+    margin-top 0.5s var(--ease-out);
+  filter: drop-shadow(0 8px 10px rgba(61, 44, 82, 0.18));
+}
+
+.globe-balloon.flying {
+  margin-top: calc(var(--bh) * -0.98);
+}
+
+.globe-balloon.far {
+  opacity: 0;
+}
+
+.balloon-bob {
+  width: 100%;
+  height: 100%;
+  animation: gl-float 3.2s ease-in-out infinite;
+}
+
+.globe-balloon.flying .balloon-bob {
+  animation: gl-sway 0.9s ease-in-out infinite;
+}
+
+.balloon-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.globe-balloon.gl-land .balloon-bob {
+  animation: hop 0.7s var(--ease-squish);
+}
+
+@keyframes gl-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-7%) rotate(2deg);
+  }
+}
+
+@keyframes gl-sway {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+
+/* ------------------------------------------------------------------ region card */
+
+.globe-modal {
+  place-items: end center;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+.globe-card {
+  position: relative;
+  width: min(94vw, 480px);
+  padding: 0;
+  background: linear-gradient(180deg, #fff 55%, var(--rc-soft, #f4eeff));
+  box-shadow:
+    0 0 0 5px #fff,
+    0 24px 60px rgba(61, 44, 82, 0.35);
+}
+
+.gc-art {
+  display: block;
+  margin: 8px 8px 0;
+  aspect-ratio: 240 / 150;
+  max-height: 34vh;
+  border-radius: 24px 24px 16px 16px;
+  overflow: hidden;
+  background: var(--rc-soft);
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.6);
+}
+
+.gc-art-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.gc-close {
+  position: absolute !important;
+  top: 16px;
+  right: 16px;
+}
+
+.gc-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px 22px;
+  text-align: center;
+}
+
+.gc-name {
+  margin: 0;
+  font-size: clamp(26px, 4.2vmin, 36px);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.gc-sub {
+  margin: 0;
+  font-size: 16px;
+  color: var(--ink-soft);
+}
+
+.gc-worlds {
+  list-style: none;
+  margin: 4px 0 8px;
+  padding: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.gc-world {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 6px 8px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow:
+    0 0 0 3px var(--rc-soft),
+    0 6px 14px rgba(61, 44, 82, 0.1);
+}
+
+.gc-thumb {
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: 15px;
+  overflow: hidden;
+}
+
+.gc-thumb-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.gc-wname {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.gc-go {
+  margin-top: 4px;
+}
+
+.gc-soon {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 8px;
+  padding: 10px 22px 10px 14px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 3px var(--rc-soft);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.gc-lock svg {
+  width: 32px;
+  height: 32px;
+  color: var(--ink-soft);
+}
+
+/* ------------------------------------------------------------------ short / wide screens */
+
+@media (max-height: 560px) and (min-aspect-ratio: 5/4) {
+  .globe .globe-body {
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .globe-head {
+    flex: 0 0 34%;
+    align-self: center;
+    text-align: left;
+    padding-left: max(16px, env(safe-area-inset-left));
+  }
+  .globe-head .screen-title {
+    margin: 0 0 6px;
+    text-align: left;
+    font-size: 26px;
+  }
+  .globe-hint {
+    margin: 0;
+    font-size: 17px;
+  }
+  .globe-modal {
+    place-items: center;
+  }
+  .globe-card {
+    width: min(94vw, 680px);
+    display: grid;
+    grid-template-columns: 40% 1fr;
+    align-items: center;
+  }
+  .gc-art {
+    margin: 8px;
+    aspect-ratio: auto;
+    height: calc(100% - 16px);
+    max-height: none;
+    min-height: 180px;
+  }
+  .gc-info {
+    padding: 14px 16px 16px 6px;
+    gap: 6px;
+  }
+  .gc-name {
+    padding-right: 48px;
+    font-size: 26px;
+  }
+  .gc-thumb {
+    aspect-ratio: 16 / 9;
+  }
+  .gc-go.btn-primary {
+    height: 58px;
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 520px) {
+  .gc-wname {
+    font-size: 15px;
+  }
+  .gc-info {
+    padding: 8px 16px 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gl-cloud {
+    display: none;
+  }
+}

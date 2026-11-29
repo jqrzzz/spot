@@ -9,7 +9,16 @@ counting, colours, shapes, patterns, feelings, left & right, seasons and symmetr
 - **Three players to start:** Jett (Zing the sky dragon), June (Puff the cloud unicorn) and Isabella (Holly the
   Christmas reindeer, with a candy-cane card). Grown-ups can add, rename or remove players.
 - **Seasonal touch:** gentle snow falls on the home screen from 1 December to 6 January.
-- **Pressure-free:** no timers, no lives, no scores, no ads, no accounts. Wrong taps are silent.
+- **Travel the world:** after choosing a player you spin a globe and fly your buddy (in a hot-air balloon)
+  to a region. Today's worlds live at the North Pole and on the Wonder Isles; other regions are "coming soon"
+  and get adventures by adding a world id to `src/atlas/regions.ts`.
+- **Challenge mode (older kids, on for Isabella):** 3 hearts per picture. Wrong taps cost a heart (never a tap on
+  something already found, never an accidental double-tap); losing all three restarts the picture with a fresh
+  mix. One extra difference, one hint, and a 1–3 star score shown on the map. Switch per player in Grown-ups.
+- **Languages:** English and Spanish flags on the home screen. Menus and spoken prompts are translated
+  (`src/core/i18n.ts`); level captions are still English and are spoken with an English voice.
+- **Pressure-free by default:** no timers, no lives, no scores, no ads, no accounts. Wrong taps are silent
+  (unless a grown-up switches on challenge mode for an older child).
 - **Made for small hands:** big forgiving tap areas, synced pinch-zoom on both pictures, a buddy who gives gentle hints.
 - **Learns while playing:** each discovery is spoken aloud ("Three apples… and four apples!") and counting
   differences pop number badges in both pictures.
@@ -70,7 +79,8 @@ src/core      types, hit-testing, round planning, storage, audio synth, voice
 src/art       shared SVG art kit
 src/worlds    the four worlds (characters, props, levels, covers, stickers)
 src/identity  buddies, logo, title art, UI icons
-src/screens   home, worlds, map, play, celebration, sticker book, grown-ups panel
+src/screens   home, travel globe, worlds, map, play, celebration, sticker book, grown-ups panel
+src/atlas     travel regions and the globe's projection + continent outlines
 src/ui        router, DOM helpers, confetti, sticker frames
 src/dev       level lab + validator (dev only, never shipped)
 public        manifest, service worker, icons, font
