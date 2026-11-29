@@ -50,6 +50,9 @@ const dicts: Record<Lang, Dict> = { en: {}, es: {} };
 let current: Lang = 'en';
 const listeners = new Set<(l: Lang) => void>();
 
+/** Read-only view of the dictionaries (used by tests to check every string is translated). */
+export const __dicts: Readonly<Record<Lang, Readonly<Dict>>> = dicts;
+
 /** Register strings for one or more languages (later calls override earlier keys). */
 export function addStrings(s: Partial<Record<Lang, Dict>>): void {
   for (const [lang, d] of Object.entries(s) as [Lang, Dict][]) Object.assign(dicts[lang], d);
@@ -58,7 +61,7 @@ export function addStrings(s: Partial<Record<Lang, Dict>>): void {
 export function setLang(l: Lang): void {
   if (l === current) return;
   current = l;
-  document.documentElement.lang = l;
+  if (typeof document !== 'undefined') document.documentElement.lang = l;
   listeners.forEach((fn) => fn(l));
 }
 

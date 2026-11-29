@@ -177,7 +177,7 @@ function persist(now = false): void {
     write();
     return;
   }
-  if (!timer) timer = window.setTimeout(write, 120);
+  if (!timer) timer = Number(setTimeout(write, 120));
 }
 
 // Make sure nothing is lost when the tab is hidden or closed.

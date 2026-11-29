@@ -122,3 +122,47 @@ test('storage migration: a removed Isabella is not added back, and a renamed one
   assert.equal(renamed.profiles[2].name, 'Bella');
   assert.equal(renamed.profiles[2].buddy, 'mochi');
 });
+
+test('challenge rounds ask for one extra difference, capped by the candidates', () => {
+  assert.equal(planRound(level, 0, 1, 1).diffs.length, 4);
+  assert.deepEqual(planRound(level, 0, 1, 1).diffs.map((d) => d.id), ['a', 'b', 'c', 'd']);
+  assert.equal(planRound(level, 0, 1, 9).diffs.length, 5);
+  assert.equal(planRound(level, 3, 7, 1).diffs.length, 4);
+});
+
+test('storage: challenge mode, best stars, strikes, language and globe location survive a save', () => {
+  const d = sanitize({
+    v: 1,
+    seeded: ['jett', 'june', 'isabella'],
+    profiles: [
+      { id: 'jett', name: 'Jett', buddy: 'zing' },
+      { id: 'isabella', name: 'Isabella', buddy: 'holly' },
+      { id: 'sam', name: 'Sam', buddy: 'bop', challenge: true },
+    ],
+    progress: {
+      isabella: { levels: { 'rv-1': { plays: 1, firstAt: 1, lastAt: 1, best: 2 }, 'rv-2': { plays: 1, best: 9 } }, stickers: [], current: { levelId: 'rv-3', play: 0, seed: 5, found: [], strikes: 7 }, location: 'north-pole' },
+    },
+    settings: { lang: 'es' },
+  });
+  assert.equal(d.profiles[0].challenge, false);
+  assert.equal(d.profiles[1].challenge, true, 'Isabella defaults to challenge mode');
+  assert.equal(d.profiles[2].challenge, true);
+  assert.equal(d.progress.isabella.levels['rv-1'].best, 2);
+  assert.equal(d.progress.isabella.levels['rv-2'].best, undefined, 'out-of-range scores are dropped');
+  assert.equal(d.progress.isabella.current?.strikes, 2, 'strikes are capped below the heart count');
+  assert.equal(d.progress.isabella.location, 'north-pole');
+  assert.equal(d.settings.lang, 'es');
+  assert.equal(sanitize({ ...d, settings: { lang: 'xx' } }).settings.lang, 'en');
+});
+
+test('store keeps the best star score and switching modes clears a half-played round', () => {
+  store.completeLevel('isabella', 'mp-1', 'st-mp-1', 2);
+  store.completeLevel('isabella', 'mp-1', 'st-mp-1', 1);
+  assert.equal(store.best('isabella', 'mp-1'), 2);
+  store.completeLevel('isabella', 'mp-1', 'st-mp-1', 3);
+  assert.equal(store.best('isabella', 'mp-1'), 3);
+  store.setCurrent('june', { levelId: 'rv-2', play: 0, seed: 3, found: ['x'], strikes: 0 });
+  store.updateProfile('june', { challenge: true });
+  assert.equal(store.progress('june').current, null);
+  assert.equal(store.profile('june')?.challenge, true);
+});
