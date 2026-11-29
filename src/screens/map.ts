@@ -11,6 +11,7 @@ import { go, type Screen } from '../ui/router.ts';
 import { playerChip } from './worlds.ts';
 import { regionOfWorld } from '../atlas/regions.ts';
 import { t } from '../core/i18n.ts';
+import { isBig, quip } from '../core/persona.ts';
 
 const LANDSCAPE: [number, number][] = [
   [0.12, 0.66],
@@ -151,7 +152,8 @@ export function mapScreen(pid: string, wid: string): Screen {
     music: world.music,
     enter() {
       layout();
-      if (currentIndex >= 0 && doneCount === 0) voice.say(t('map.welcome', { world: world.name }));
+      if (isBig() && currentIndex >= 0) voice.say(quip('big.map', { world: world.name }));
+      else if (currentIndex >= 0 && doneCount === 0) voice.say(t('map.welcome', { world: world.name }));
       else if (currentIndex === -1) voice.say(t('map.allDone', { world: world.name }));
     },
     destroy() {

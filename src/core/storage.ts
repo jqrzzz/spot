@@ -46,7 +46,12 @@ export interface Settings {
   music: boolean;
   voice: boolean;
   lang: Lang;
+  /** How the two pictures are arranged: automatic, side by side, or one on top of the other. */
+  layout: PictureLayout;
 }
+
+export type PictureLayout = 'auto' | 'side' | 'stack';
+const LAYOUTS: PictureLayout[] = ['auto', 'side', 'stack'];
 
 export interface SaveData {
   v: 1;
@@ -77,7 +82,7 @@ function defaults(): SaveData {
     seeded: DEFAULT_PROFILES.map((p) => p.id),
     profiles: DEFAULT_PROFILES.map((p) => ({ ...p })),
     progress: Object.fromEntries(DEFAULT_PROFILES.map((p) => [p.id, emptyProgress()])),
-    settings: { sfx: true, music: true, voice: true, lang: 'en' },
+    settings: { sfx: true, music: true, voice: true, lang: 'en', layout: 'auto' },
   };
 }
 
@@ -148,7 +153,7 @@ export function sanitize(raw: unknown): SaveData {
 
 function settingsOf(raw: Record<string, unknown>): Settings {
   const s = isObj(raw.settings) ? raw.settings : {};
-  return { sfx: s.sfx !== false, music: s.music !== false, voice: s.voice !== false, lang: isLang(s.lang) ? s.lang : 'en' };
+  return { sfx: s.sfx !== false, music: s.music !== false, voice: s.voice !== false, lang: isLang(s.lang) ? s.lang : 'en', layout: LAYOUTS.includes(s.layout as PictureLayout) ? (s.layout as PictureLayout) : 'auto' };
 }
 
 function read(): SaveData {

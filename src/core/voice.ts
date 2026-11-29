@@ -28,6 +28,15 @@ class Voice {
   }
 
   /** Speak `text`. `lang` defaults to the game's language; pass 'en' for not-yet-translated content. */
+  private rate = 0.92;
+  private pitch = 1.12;
+
+  /** Big-kid persona talks a bit quicker and less sing-song. */
+  setPersona(p: 'little' | 'big'): void {
+    this.rate = p === 'big' ? 1.06 : 0.92;
+    this.pitch = p === 'big' ? 1.0 : 1.12;
+  }
+
   say(text: string, opts: { interrupt?: boolean; rate?: number; pitch?: number; lang?: Lang } = {}): void {
     if (!this.enabled || !this.supported || !text) return;
     try {
@@ -37,8 +46,8 @@ class Voice {
       const v = this.voices[lang];
       if (v) u.voice = v;
       u.lang = v?.lang ?? langInfo(lang).speech;
-      u.rate = opts.rate ?? 0.92;
-      u.pitch = opts.pitch ?? 1.12;
+      u.rate = opts.rate ?? this.rate;
+      u.pitch = opts.pitch ?? this.pitch;
       u.volume = 1;
       speechSynthesis.speak(u);
     } catch {
