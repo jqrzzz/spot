@@ -4,17 +4,19 @@ An original, ad-free spot-the-difference game for young children (first made for
 Children compare two illustrations, tap what is different, and collect stickers — quietly practising
 counting, colours, shapes, patterns, feelings, left & right, seasons and symmetry along the way.
 
-- **Four worlds, 24 pictures:** Rainbow Valley · Monster Pop Academy · Frostlight Kingdom · Jingle Bell Village
-  (a Christmas world of tree trimming, gingerbread baking, Santa's workshop and Christmas morning), 6 pictures each.
+- **Five worlds, 30 pictures:** Rainbow Valley · Monster Pop Academy · Frostlight Kingdom · Jingle Bell Village
+  (Christmas) · Coral Cove (an underwater reef in Oceania), 6 pictures each.
 - **Three players to start:** Jett (Zing the sky dragon), June (Puff the cloud unicorn) and Isabella (Holly the
   Christmas reindeer, with a candy-cane card). Grown-ups can add, rename or remove players.
 - **Seasonal touch:** gentle snow falls on the home screen from 1 December to 6 January.
 - **Travel the world:** after choosing a player you spin a globe and fly your buddy (in a hot-air balloon)
-  to a region. Today's worlds live at the North Pole and on the Wonder Isles; other regions are "coming soon"
+  to a region. Worlds live at the North Pole, on the Wonder Isles and in Oceania; other regions are "coming soon"
   and get adventures by adding a world id to `src/atlas/regions.ts`.
-- **Challenge mode (older kids, on for Isabella):** 3 hearts per picture. Wrong taps cost a heart (never a tap on
-  something already found, never an accidental double-tap); losing all three restarts the picture with a fresh
-  mix. One extra difference, one hint, and a 1–3 star score shown on the map. Switch per player in Grown-ups.
+- **Big-kid mode (10+, on for Isabella):** 3 strikes per picture. A wrong tap shows a STRIKE stamp, a red flash and a
+  screen shake (never for a tap on something already found or an accidental double-tap); strike three restarts the
+  picture with a fresh mix. One extra difference, one hint, a 1–3 star score shown on the map, punchier sounds with a
+  drum beat, and a quicker, witty voice (`src/core/persona.ts`). Switch per player in Grown-ups.
+- **Picture layout:** side by side, top and bottom, or automatic (button next to the map on the play screen).
 - **Languages:** English and Spanish flags on the home screen. Menus and spoken prompts are translated
   (`src/core/i18n.ts`); level captions are still English and are spoken with an English voice.
 - **Pressure-free by default:** no timers, no lives, no scores, no ads, no accounts. Wrong taps are silent

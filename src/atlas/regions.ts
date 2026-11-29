@@ -28,7 +28,7 @@ export const REGIONS: Region[] = [
   { id: 'europe', lat: 49, lon: 12, worlds: [], color: '#B79BFF', motif: 'castle' },
   { id: 'africa', lat: 4, lon: 21, worlds: [], color: '#FFD66B', motif: 'savanna' },
   { id: 'asia', lat: 34, lon: 100, worlds: [], color: '#F47C8C', motif: 'lantern' },
-  { id: 'oceania', lat: -25, lon: 134, worlds: [], color: '#6FD6C8', motif: 'reef' },
+  { id: 'oceania', lat: -25, lon: 134, worlds: ['coral-cove'], color: '#6FD6C8', motif: 'reef' },
   { id: 'antarctica', lat: -80, lon: 40, worlds: [], color: '#C9D6FF', motif: 'penguin' },
 ];
 
