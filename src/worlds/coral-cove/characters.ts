@@ -330,11 +330,11 @@ export interface FishOpts {
 /** Coral, a round pastel reef fish centred on (x, y), facing right. ≈ 120 wide × 80 tall at s = 1. */
 export function coralFish(x: number, y: number, o: FishOpts = {}): string {
   const s = o.s ?? 1;
-  const color = o.color ?? '#FFB48C';
+  const color = o.color ?? '#FF9DC4';
   const L = darken(color, 0.36);
   const fin = o.fin ?? '#FF9DC0';
   const fl = darken(fin, 0.34);
-  const stripe = o.stripe ?? '#FFFFFF';
+  const stripe = o.stripe ?? '#E9DEFF';
   const count = Math.max(0, Math.min(4, o.stripes ?? 3));
   let a = '';
   // tail
