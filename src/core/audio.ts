@@ -269,6 +269,11 @@ class AudioEngine {
   mHat(t: number, peak: number): void {
     this.noise(t, 0.05, peak, 'highpass', 7000, 9000, this.musicBus);
   }
+  /** Soft sleigh-bell shake. */
+  mJingle(t: number, peak: number): void {
+    this.noise(t, 0.12, peak, 'bandpass', 6200, 8800, this.musicBus);
+    this.voice('sine', 2637, t, 0.002, 0.08, peak * 0.6, this.musicBus);
+  }
 }
 
 /* ------------------------------------------------------------ songs */
@@ -355,6 +360,43 @@ const SONGS: Record<Track, SongFactory> = {
       }
       const sparkle = (step * 7) % 23;
       if (beat === 5 && sparkle < 9) a.mBell(ch[3] + 24, t, 1.6, 0.025);
+    },
+  }),
+  // Jingle Bell Village: an original, bouncy Christmas music box with sleigh bells (G major).
+  jingle: (a) => ({
+    bpm: 112,
+    chords: [
+      [43, 59, 62, 67],
+      [48, 60, 64, 67],
+      [50, 62, 66, 69],
+      [43, 59, 62, 67],
+      [40, 59, 64, 67],
+      [48, 60, 64, 69],
+      [50, 62, 66, 69],
+      [43, 59, 62, 67],
+    ],
+    play(step, ch, t, beat) {
+      // oom-pah bass
+      if (beat === 0) a.mTone('triangle', ch[0], t, 0.01, 0.4, 0.1);
+      if (beat === 4) a.mTone('triangle', ch[0] + 7, t, 0.01, 0.35, 0.08);
+      if (beat === 2 || beat === 6) ch.slice(1).forEach((m) => a.mTone('sine', m + 12, t, 0.005, 0.22, 0.022));
+      // sleigh bells on every off-beat
+      if (beat % 2 === 1) a.mJingle(t, 0.012);
+      // original melody (MIDI, -1 = rest), one bar per chord
+      const bar = Math.floor(step / 8) % 8;
+      const mel: number[][] = [
+        [79, -1, 83, -1, 86, -1, 83, -1],
+        [84, -1, 79, -1, 76, -1, -1, -1],
+        [78, -1, 81, -1, 86, -1, 84, 81],
+        [83, -1, -1, -1, 79, -1, -1, -1],
+        [76, -1, 79, -1, 83, -1, 88, -1],
+        [84, -1, 81, -1, 76, -1, -1, -1],
+        [78, 81, 84, -1, 81, -1, 78, -1],
+        [79, -1, -1, -1, -1, -1, -1, -1],
+      ];
+      const m = mel[bar][beat];
+      if (m > 0) a.mBell(m, t, 1.1, 0.055);
+      if (Math.floor(step / 64) % 2 === 1 && beat === 0) a.mBell(ch[3] + 24, t, 1.8, 0.03);
     },
   }),
 };
