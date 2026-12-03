@@ -33,7 +33,7 @@ export const REGIONS: Region[] = [
   { id: 'africa', lat: 4, lon: 21, worlds: ['savanna-safari'], color: '#FFD66B', motif: 'savanna' },
   { id: 'asia', lat: 34, lon: 100, worlds: ['lantern-valley'], color: '#F47C8C', motif: 'lantern' },
   { id: 'oceania', lat: -25, lon: 134, worlds: ['coral-cove'], color: '#6FD6C8', motif: 'reef' },
-  { id: 'antarctica', lat: -80, lon: 40, worlds: [], color: '#C9D6FF', motif: 'penguin' },
+  { id: 'antarctica', lat: -80, lon: 40, worlds: ['penguin-point'], color: '#C9D6FF', motif: 'penguin' },
 ];
 
 /** Anything the balloon can fly to: a continent region, or a famous place inside one. */
