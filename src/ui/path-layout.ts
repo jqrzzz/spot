@@ -34,7 +34,8 @@ export function pathLayout(n: number, W: number, H: number): { pts: [number, num
     }
     return { pts, size: clampSize(Math.min(W, H) * (wide ? 0.24 : 0.17) * Math.min(1, 5.5 / Math.max(1, n))) };
   }
-  const cols = wide ? Math.ceil(n / Math.ceil(n / 6)) : 3;
+  // Balanced grid: more columns on wide screens, rows of three on tall ones.
+  const cols = wide ? Math.max(3, Math.min(6, Math.round(Math.sqrt((n * W) / H) * 0.95))) : 3;
   const rows = Math.ceil(n / cols);
   const x0 = wide ? 0.09 : 0.18;
   const x1 = 1 - x0;
@@ -53,5 +54,5 @@ export function pathLayout(n: number, W: number, H: number): { pts: [number, num
   }
   const cellW = ((x1 - x0) * W) / Math.max(1, cols - 1);
   const cellH = ((y1 - y0) * H) / Math.max(1, rows - 1);
-  return { pts, size: clampSize(Math.min(cellW * 0.78, cellH * 0.72, Math.min(W, H) * 0.26)) };
+  return { pts, size: Math.round(Math.max(56, Math.min(132, cellW * 0.64, cellH * 0.6, Math.min(W, H) * 0.24))) };
 }
