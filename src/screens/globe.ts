@@ -1,6 +1,7 @@
 /**
  * Travel the world: a spinning pastel globe. Drag to spin it, tap a pin to visit a region,
- * and watch your buddy float there in a hot-air balloon.
+ * and watch your buddy float there in a hot-air balloon. Smaller round "postcard" pins mark
+ * famous real places (src/atlas/places.ts); tapping one opens its postcard.
  *
  * The globe is one SVG redrawn with requestAnimationFrame, but only while something moves
  * (dragging, inertia, idle spin, a tween or the balloon flight). Geometry lives in
@@ -12,7 +13,9 @@ import { voice } from '../core/voice.ts';
 import { store } from '../core/storage.ts';
 import { addStrings, t } from '../core/i18n.ts';
 import { namespaceIds, nextPrefix } from '../core/scene.ts';
-import { REGIONS, findRegion, regionName, type Region } from '../atlas/regions.ts';
+import { REGIONS, findRegion, regionName, type Destination, type Region } from '../atlas/regions.ts';
+import { isPlace, placeName, placeTeaser, placesIn, type Place } from '../atlas/places.ts';
+import { placePinArt, postcardArt, stampArt } from '../atlas/postcards.ts';
 import {
   WONDER_ISLES,
   clamp,
@@ -249,6 +252,11 @@ function pinArt(r: Region): string {
   );
 }
 
+/** "Coming soon!" ribbon with notched ends (viewBox 0 0 200 44, stretched to fit its text). */
+const RIBBON =
+  '<path class="rb-tail" d="M2 12 H30 V40 H2 L12 26Z"/><path class="rb-tail" d="M198 12 H170 V40 H198 L188 26Z"/>' +
+  '<path class="rb-band" d="M18 4 H182 V34 H18Z"/>';
+
 /** The buddy's hot-air balloon (viewBox 0 0 160 206; basket bottom at 80,202). */
 function balloonArt(b: Buddy): string {
   const col = b.color;
@@ -286,7 +294,7 @@ export function globeScreen(pid: string): Screen {
   const profile = store.profile(pid)!;
   const buddy = getBuddy(profile.buddy);
   const playable = REGIONS.filter((r) => r.worlds.length > 0);
-  let home: Region = findRegion(store.location(pid) ?? '') ?? findRegion('north-pole') ?? playable[0] ?? REGIONS[0];
+  let home: Destination = findRegion(store.location(pid) ?? '') ?? findRegion('north-pole') ?? playable[0] ?? REGIONS[0];
   const reduce = reducedMotion();
 
   const el = h('div', { class: 'screen worlds globe' });
@@ -389,30 +397,57 @@ export function globeScreen(pid: string): Screen {
     sky.append(s);
   });
 
-  /* ---------- pins */
+  /* ---------- pins: big teardrops for regions, small round postcards for famous places */
   const pinLayer = h('div', { class: 'globe-pins' });
-  const pins = REGIONS.map((r) => {
-    const open = r.worlds.length > 0;
-    const b = h(
-      'button',
-      { type: 'button', class: `globe-pin ${open ? 'open' : 'soon'}`, '--pc': r.color, 'aria-label': t('globe.flyTo', { region: regionName(r) }), 'data-rid': r.id },
-      h('span', { class: 'pin-bob' }, svg(pinArt(r), '0 0 60 72', 'pin-svg')),
-    );
+  interface Marker {
+    d: Destination;
+    b: HTMLButtonElement;
+    /** The part that scales with depth (places only; region pins scale as a whole). */
+    art: HTMLElement | null;
+    v: Vec3;
+    shown: boolean;
+    z: number;
+    s: number;
+  }
+  const markers: Marker[] = [];
+  function addMarker(d: Destination, b: HTMLButtonElement, art: HTMLElement | null): void {
     b.addEventListener('click', () => {
       if (suppressClick || busy) return;
       sound.tap();
       pulse(b, 'squish', 420);
-      openRegion(r);
+      openDest(d);
     });
     b.addEventListener('focus', () => {
-      if (b.matches(':focus-visible') && !card && !busy) spinTo(r);
+      if (b.matches(':focus-visible') && !card && !busy) spinTo(d);
     });
     pinLayer.append(b);
-    return { r, b, v: toVec3(r.lon, r.lat), shown: true };
-  });
+    markers.push({ d, b, art, v: toVec3(d.lon, d.lat), shown: true, z: -1, s: -1 });
+  }
+  // Each region's places follow it, so keyboard focus tours one continent at a time.
+  for (const r of REGIONS) {
+    const open = r.worlds.length > 0;
+    addMarker(
+      r,
+      h(
+        'button',
+        { type: 'button', class: `globe-pin ${open ? 'open' : 'soon'}`, '--pc': r.color, 'aria-label': t('globe.flyTo', { region: regionName(r) }), 'data-rid': r.id },
+        h('span', { class: 'pin-bob' }, svg(pinArt(r), '0 0 60 72', 'pin-svg')),
+      ),
+      null,
+    );
+    for (const p of placesIn(r.id)) {
+      const pOpen = p.worlds.length > 0;
+      const art = h('span', { class: 'place-bob' }, svg(placePinArt(p.id, p.color), '-22 -22 44 44', 'place-svg'));
+      const label = pOpen ? t('globe.flyTo', { region: placeName(p) }) : t('place.soon', { place: placeName(p) });
+      addMarker(p, h('button', { type: 'button', class: `globe-place ${pOpen ? 'open' : 'soon'}`, '--pc': p.color, 'aria-label': label, 'data-place': p.id }, art), art);
+    }
+  }
+  const markerOf = (d: Destination) => markers.find((m) => m.d === d);
 
   /* ---------- balloon */
   const balloon = h('div', { class: 'globe-balloon', role: 'img', 'aria-label': t('globe.youAreHere', { name: buddy.name }) }, h('div', { class: 'balloon-bob' }, svg(namespaceIds(balloonArt(buddy), nextPrefix('bl')), '0 0 160 206', 'balloon-svg')));
+  // Over a small place pin the balloon hangs lower than over a tall region pin.
+  balloon.classList.toggle('at-place', isPlace(home));
 
   stage.append(gsvg, sky, pinLayer, balloon);
   el.append(h('div', { class: 'soft-bg' }), top, body);
@@ -424,6 +459,10 @@ export function globeScreen(pid: string): Screen {
   let R = 100;
   let cx = 50;
   let cy = 50;
+  let pinPx = 56;
+  let markPx = 30;
+  /** Region pin outlines on screen this frame, flat [x, y, r, …] (reused, no garbage). */
+  const bodies: number[] = [];
   let dirty = true;
   let raf = 0;
   let lastT = 0;
@@ -431,7 +470,7 @@ export function globeScreen(pid: string): Screen {
   let idleRamp = 0;
   const vel = { lon: 0, lat: 0 };
   let tween: { from: View; to: View; t0: number; dur: number; done?: () => void } | null = null;
-  let travel: { from: Vec3; to: Vec3; region: Region; t0: number; dur: number; start: View; end: View; landed: boolean } | null = null;
+  let travel: { from: Vec3; to: Vec3; dest: Destination; t0: number; dur: number; start: View; end: View; landed: boolean } | null = null;
   let busy = false;
   let card: { close: (instant?: boolean) => void } | null = null;
   let alive = true;
@@ -473,7 +512,10 @@ export function globeScreen(pid: string): Screen {
     trail.setAttribute('stroke-width', String(Math.max(3, R * 0.02)));
     trail.setAttribute('stroke-dasharray', `0.1 ${Math.max(8, R * 0.05)}`);
     const pinH = clamp(R * 0.2, 46, 64);
+    pinPx = pinH;
+    markPx = Math.round(clamp(R * 0.115, 26, 38));
     stage.style.setProperty('--pin', `${pinH}px`);
+    stage.style.setProperty('--mark', `${markPx}px`);
     stage.style.setProperty('--balloon', `${clamp(R * 0.56, 92, 170)}px`);
     dirty = true;
     render(performance.now());
@@ -494,15 +536,64 @@ export function globeScreen(pid: string): Screen {
       rainbowG.style.display = '';
     } else rainbowG.style.display = 'none';
 
-    for (const p of pins) {
-      const v = rotateVec(p.v, m);
-      const show = v[2] > 0.12;
-      const s = 0.72 + 0.28 * clamp(v[2], 0, 1);
-      p.b.style.transform = `translate3d(${(cx + v[0] * R).toFixed(1)}px, ${(cy - v[1] * R).toFixed(1)}px, 0) scale(${s.toFixed(3)})`;
-      p.b.style.zIndex = String(10 + Math.round(v[2] * 100));
-      if (show !== p.shown) {
-        p.shown = show;
-        p.b.classList.toggle('far', !show);
+    // Region pins first; each leaves its teardrop outline (as circles) in `bodies`, so the small
+    // place pins placed next can step a few pixels aside instead of crowding it.
+    let nb = 0;
+    for (let pass = 0; pass < 2; pass++) {
+      for (const p of markers) {
+        if (!p.art !== (pass === 0)) continue;
+        const v = rotateVec(p.v, m);
+        const show = v[2] > (p.art ? 0.18 : 0.12);
+        if (show !== p.shown) {
+          p.shown = show;
+          p.b.classList.toggle('far', !show);
+        }
+        // Well behind the globe a pin is invisible: leave it where it faded out.
+        if (!show && v[2] < -0.05) continue;
+        let x = cx + v[0] * R;
+        let y = cy - v[1] * R;
+        const s = Math.round((0.72 + 0.28 * clamp(v[2], 0, 1)) * 100) / 100;
+        // Places sit above region pins (they are small and round, and step aside), and only
+        // their picture shrinks with depth: the button keeps its full 44px tap target.
+        const z = (p.art ? 130 : 10) + Math.round(v[2] * 100);
+        if (p.art) {
+          if (show) {
+            const mr = markPx * 0.5 * s;
+            for (let k = 0; k < 2; k++) {
+              for (let i = 0; i < nb; i += 3) {
+                const dx = x - bodies[i];
+                const dy = y - bodies[i + 1];
+                const need = bodies[i + 2] + mr + 4;
+                const d = Math.hypot(dx, dy);
+                if (d >= need) continue;
+                // Push straight out from the circle's centre (straight down if dead centre).
+                if (d > 0.01) {
+                  x = bodies[i] + (dx * need) / d;
+                  y = bodies[i + 1] + (dy * need) / d;
+                } else y = bodies[i + 1] + need;
+              }
+            }
+          }
+          p.b.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+          if (s !== p.s) p.art.style.scale = String(s);
+        } else {
+          p.b.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${s})`;
+          if (show) {
+            // The teardrop as three circles: round head, waist, tip.
+            const ph = pinPx * s;
+            bodies[nb++] = x;
+            bodies[nb++] = y - ph * 0.6;
+            bodies[nb++] = ph * 0.32;
+            bodies[nb++] = x;
+            bodies[nb++] = y - ph * 0.32;
+            bodies[nb++] = ph * 0.2;
+            bodies[nb++] = x;
+            bodies[nb++] = y - ph * 0.1;
+            bodies[nb++] = ph * 0.1;
+          }
+        }
+        p.s = s;
+        if (z !== p.z) p.b.style.zIndex = String((p.z = z));
       }
     }
 
@@ -659,8 +750,8 @@ export function globeScreen(pid: string): Screen {
   window.addEventListener('pointercancel', onUp);
 
   /* ---------- actions */
-  function spinTo(r: Region, done?: () => void): void {
-    const to = viewFor(r.lon, r.lat);
+  function spinTo(d: Destination, done?: () => void): void {
+    const to = viewFor(d.lon, d.lat);
     vel.lon = 0;
     vel.lat = 0;
     const dist = Math.hypot(lonDelta(view.lon, to.lon), to.lat - view.lat);
@@ -675,23 +766,39 @@ export function globeScreen(pid: string): Screen {
     tween = { from: { ...view }, to, t0: performance.now(), dur: clamp(500 + dist * 5, 550, 1300), done };
   }
 
-  function openRegion(r: Region): void {
-    if (!r.worlds.length) voice.say(t('globe.soonSay', { region: regionName(r) }));
-    else voice.say(regionName(r));
-    spinTo(r, () => alive && !card && showCard(r));
+  function openDest(d: Destination): void {
+    if (isPlace(d)) voice.say(d.worlds.length ? `${placeName(d)}! ${placeTeaser(d)}` : `${placeTeaser(d)} ${t('place.soonSay')}`);
+    else if (!d.worlds.length) voice.say(t('globe.soonSay', { region: regionName(d) }));
+    else voice.say(regionName(d));
+    spinTo(d, () => alive && !card && showCard(d));
   }
 
-  function showCard(r: Region): void {
-    const open = r.worlds.length > 0;
-    const overlay = h('div', { class: 'modal globe-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': regionName(r) });
-    const art = h('div', { class: 'gc-art' }, svg(namespaceIds(motifArt(r), nextPrefix('mo')), '0 0 240 150', 'gc-art-svg', { preserveAspectRatio: 'xMidYMid slice', 'aria-hidden': 'true' }));
+  /** A region card, or — for a famous place — a postcard with a stamp and a teaser line. */
+  function showCard(d: Destination): void {
+    const open = d.worlds.length > 0;
+    const place: Place | null = isPlace(d) ? d : null;
+    const name = regionName(d);
+    const overlay = h('div', { class: 'modal globe-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': place ? t('place.postcard', { place: name }) : name });
+    // Anything that is not a place is one of REGIONS, which carry a motif.
+    const picture = place ? postcardArt(place.id) : motifArt(d as Region);
+    const art = h('div', { class: 'gc-art' }, svg(namespaceIds(picture, nextPrefix('mo')), '0 0 240 150', 'gc-art-svg', { preserveAspectRatio: 'xMidYMid slice', 'aria-hidden': 'true' }));
     const closeBtn = button({ label: t('globe.close'), icon: 'close', cls: 'btn-round btn-small gc-close', onTap: () => close() });
-    const info = h('div', { class: 'gc-info' }, h('h2', { class: 'gc-name' }, regionName(r)));
+    const info = h('div', { class: 'gc-info' }, h('h2', { class: 'gc-name' }, name));
+    let front: HTMLElement = art;
+    if (place) {
+      front = h('div', { class: 'pc-front' }, art, h('span', { class: 'pc-stamp', 'aria-hidden': 'true' }, svg(namespaceIds(stampArt(place.id, place.color), nextPrefix('st')), '0 0 64 76', 'pc-stamp-svg')));
+      // The ribbon hangs over the picture's lower edge (or, in short layouts, sits under the text).
+      if (!open) info.prepend(h('p', { class: 'pc-ribbon' }, svg(RIBBON, '0 0 200 44', 'pc-ribbon-svg', { preserveAspectRatio: 'none', 'aria-hidden': 'true' }), h('span', { class: 'pc-ribbon-text' }, t('globe.comingSoon'))));
+      const region = findRegion(place.region);
+      if (region) info.append(h('p', { class: 'pc-region', '--dc': region.color }, h('span', { class: 'pc-dot', 'aria-hidden': 'true' }), regionName(region)));
+      const listen = button({ label: t('place.listen'), icon: 'sound', cls: 'btn-round btn-small pc-listen', onTap: () => voice.say(placeTeaser(place)) });
+      info.append(h('div', { class: 'pc-teaser' }, h('p', {}, placeTeaser(place)), listen));
+    }
     let goBtn: HTMLButtonElement | null = null;
     if (open) {
-      info.append(h('p', { class: 'gc-sub' }, t('region.worlds', { region: regionName(r) })));
+      info.append(h('p', { class: 'gc-sub' }, t('region.worlds', { region: name })));
       const list = h('ul', { class: 'gc-worlds' });
-      for (const id of r.worlds) {
+      for (const id of d.worlds) {
         const w = findWorld(id);
         if (!w) continue;
         list.append(
@@ -703,12 +810,13 @@ export function globeScreen(pid: string): Screen {
           ),
         );
       }
-      goBtn = button({ label: t('globe.go'), icon: 'play', text: t('globe.go'), cls: 'btn-primary gc-go', onTap: () => fly(r) });
+      goBtn = button({ label: t('globe.go'), icon: 'play', text: t('globe.go'), cls: 'btn-primary gc-go', onTap: () => fly(d) });
       info.append(list, goBtn);
-    } else {
+    } else if (!place) {
       info.append(h('p', { class: 'gc-soon' }, h('span', { class: 'gc-lock', html: icon('lock') }), t('globe.comingSoon')));
     }
-    const cardEl = h('div', { class: `modal-card globe-card ${open ? 'is-open' : 'is-soon'}`, '--rc': r.color, '--rc-soft': lighten(r.color, 0.7) }, art, closeBtn, info);
+    const kind = `${open ? 'is-open' : 'is-soon'}${place ? ' is-postcard' : ''}`;
+    const cardEl = h('div', { class: `modal-card globe-card ${kind}`, '--rc': d.color, '--rc-soft': lighten(d.color, 0.7) }, front, closeBtn, info);
     overlay.append(cardEl);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
     function close(instant = false): void {
@@ -721,7 +829,7 @@ export function globeScreen(pid: string): Screen {
         overlay.classList.add('out');
         window.setTimeout(() => overlay.remove(), 250);
       }
-      pins.find((p) => p.r === r)?.b.focus({ preventScroll: true });
+      markerOf(d)?.b.focus({ preventScroll: true });
     }
     overlay.addEventListener('click', (e) => e.target === overlay && close());
     document.addEventListener('keydown', onKey);
@@ -731,18 +839,18 @@ export function globeScreen(pid: string): Screen {
     (goBtn ?? closeBtn).focus({ preventScroll: true });
   }
 
-  function fly(r: Region): void {
+  function fly(d: Destination): void {
     if (busy) return;
     busy = true;
     card?.close(true);
     if (reduce) {
       sound.whoosh();
-      store.setLocation(pid, r.id);
-      go({ name: 'region', pid, rid: r.id });
+      store.setLocation(pid, d.id);
+      go({ name: 'region', pid, rid: d.id });
       return;
     }
     const from = toVec3(home.lon, home.lat);
-    const to = toVec3(r.lon, r.lat);
+    const to = toVec3(d.lon, d.lat);
     const dist = Math.acos(clamp(from[0] * to[0] + from[1] * to[1] + from[2] * to[2], -1, 1)) / DEG;
     vel.lon = 0;
     vel.lat = 0;
@@ -750,7 +858,7 @@ export function globeScreen(pid: string): Screen {
       if (!alive) return;
       sound.whoosh();
       tween = null;
-      travel = { from, to, region: r, t0: performance.now(), dur: dist < 1 ? 900 : clamp(1300 + dist * 12, 1500, 2800), start: { ...view }, end: viewFor(r.lon, r.lat), landed: false };
+      travel = { from, to, dest: d, t0: performance.now(), dur: dist < 1 ? 900 : clamp(1300 + dist * 12, 1500, 2800), start: { ...view }, end: viewFor(d.lon, d.lat), landed: false };
       balloon.classList.add('flying');
     };
     // First swing round to where the balloon is, so the flight starts in view.
@@ -763,13 +871,15 @@ export function globeScreen(pid: string): Screen {
   function land(): void {
     if (!travel) return;
     travel.landed = true;
-    const r = travel.region;
-    home = r;
-    store.setLocation(pid, r.id);
+    const d = travel.dest;
+    home = d;
+    store.setLocation(pid, d.id);
     sound.reward();
     balloon.classList.remove('flying');
+    balloon.classList.toggle('at-place', isPlace(d));
     pulse(balloon, 'gl-land', 700);
-    window.setTimeout(() => alive && go({ name: 'region', pid, rid: r.id }), 650);
+    // Places with worlds open on the region route too (findRegion knows about places).
+    window.setTimeout(() => alive && go({ name: 'region', pid, rid: d.id }), 650);
   }
 
   const ro = new ResizeObserver(layout);

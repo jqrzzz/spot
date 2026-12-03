@@ -4,8 +4,12 @@
  * Each region sits at a latitude/longitude and lists the worlds you can play there. A region
  * with no worlds yet shows a friendly "coming soon" postcard, so new adventures can be added
  * later by giving a region a world id (and nothing else has to change).
+ *
+ * Famous real places (the Eiffel Tower, Mount Fuji…) live inside regions: see places.ts. They
+ * share the Destination shape, so `findRegion` and the region route treat them alike.
  */
 import { addStrings, t } from '../core/i18n.ts';
+import { PLACES, isPlace } from './places.ts';
 
 export interface Region {
   id: string;
@@ -32,13 +36,17 @@ export const REGIONS: Region[] = [
   { id: 'antarctica', lat: -80, lon: 40, worlds: [], color: '#C9D6FF', motif: 'penguin' },
 ];
 
-/** The region a world lives in (worlds not placed anywhere fall back to the Wonder Isles). */
-export function regionOfWorld(worldId: string): Region {
-  return REGIONS.find((r) => r.worlds.includes(worldId)) ?? REGIONS[1];
+/** Anything the balloon can fly to: a continent region, or a famous place inside one. */
+export type Destination = Pick<Region, 'id' | 'lat' | 'lon' | 'worlds' | 'color'>;
+
+/** Where a world lives: a place, else a region (worlds not placed anywhere fall back to the Wonder Isles). */
+export function regionOfWorld(worldId: string): Destination {
+  return PLACES.find((p) => p.worlds.includes(worldId)) ?? REGIONS.find((r) => r.worlds.includes(worldId)) ?? REGIONS[1];
 }
 
-export const findRegion = (id: string): Region | undefined => REGIONS.find((r) => r.id === id);
-export const regionName = (r: Region): string => t(`region.${r.id}`);
+/** A region by id — or a place, since a place with worlds opens just like a region does. */
+export const findRegion = (id: string): Destination | undefined => REGIONS.find((r) => r.id === id) ?? PLACES.find((p) => p.id === id);
+export const regionName = (r: Destination): string => t(isPlace(r) ? `place.${r.id}` : `region.${r.id}`);
 
 addStrings({
   en: {
