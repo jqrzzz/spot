@@ -1230,7 +1230,7 @@ export function lilyPad(x: number, y: number, r: number, o: { color?: string; ri
     a += ellipse(0, -ry * 0.18, r * 0.9, ry * 0.8, color, stroke(ln, 2.4));
     a += ellipse(0, -ry * 0.18, r * 0.9, ry * 0.8, 'none', { ...stroke(lighten(color, 0.4), 2), 'stroke-dasharray': '2 10', opacity: 0.8 });
   } else {
-    a += path(`M0 0L${pt(nx, ny)}A${n(r)} ${n(ry)} 0 1 1 ${pt(nx2, ny2)}Z`, color, stroke(ln, 3.4));
+    a += path(`M0 0L${pt(nx, ny)}A${n(r)} ${n(ry)} 0 1 0 ${pt(nx2, ny2)}Z`, color, stroke(ln, 3.4));
   }
   let veins = '';
   for (let i = 0; i < 8; i++) {

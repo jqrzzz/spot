@@ -12,6 +12,17 @@
  * Levels `sa-1` … `sa-11` are drawn later from the props and characters in this folder.
  */
 import type { World } from '../../core/types.ts';
+import { level1 } from './level-1.ts';
+import { level2 } from './level-2.ts';
+import { level3 } from './level-3.ts';
+import { level4 } from './level-4.ts';
+import { level5 } from './level-5.ts';
+import { level6 } from './level-6.ts';
+import { level7 } from './level-7.ts';
+import { level8 } from './level-8.ts';
+import { level9 } from './level-9.ts';
+import { level10 } from './level-10.ts';
+import { level11 } from './level-11.ts';
 import { badge, cover, mapArt } from './cover.ts';
 
 const world: World = {
@@ -22,7 +33,7 @@ const world: World = {
   music: 'safari',
   cover,
   mapArt,
-  levels: [],
+  levels: [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10, level11],
   badge,
 };
 
