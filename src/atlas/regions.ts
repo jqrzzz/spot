@@ -4,8 +4,12 @@
  * Each region sits at a latitude/longitude and lists the worlds you can play there. A region
  * with no worlds yet shows a friendly "coming soon" postcard, so new adventures can be added
  * later by giving a region a world id (and nothing else has to change).
+ *
+ * Famous real places (the Eiffel Tower, Mount Fuji…) live inside regions: see places.ts. They
+ * share the Destination shape, so `findRegion` and the region route treat them alike.
  */
 import { addStrings, t } from '../core/i18n.ts';
+import { PLACES, isPlace } from './places.ts';
 
 export interface Region {
   id: string;
@@ -23,22 +27,26 @@ export interface Region {
 export const REGIONS: Region[] = [
   { id: 'north-pole', lat: 84, lon: -20, worlds: ['frostlight', 'jingle-bell'], color: '#8EC5FF', motif: 'snow' },
   { id: 'wonder-isles', lat: -6, lon: -150, worlds: ['rainbow-valley', 'monster-pop'], color: '#FF9DC9', motif: 'island' },
-  { id: 'north-america', lat: 42, lon: -102, worlds: [], color: '#FFB37A', motif: 'canyon' },
-  { id: 'south-america', lat: -12, lon: -60, worlds: [], color: '#7ACFA0', motif: 'rainforest' },
-  { id: 'europe', lat: 49, lon: 12, worlds: [], color: '#B79BFF', motif: 'castle' },
-  { id: 'africa', lat: 4, lon: 21, worlds: [], color: '#FFD66B', motif: 'savanna' },
-  { id: 'asia', lat: 34, lon: 100, worlds: [], color: '#F47C8C', motif: 'lantern' },
+  { id: 'north-america', lat: 42, lon: -102, worlds: ['sunset-canyon'], color: '#FFB37A', motif: 'canyon' },
+  { id: 'south-america', lat: -12, lon: -60, worlds: ['rainforest-canopy'], color: '#7ACFA0', motif: 'rainforest' },
+  { id: 'europe', lat: 49, lon: 12, worlds: ['castle-town'], color: '#B79BFF', motif: 'castle' },
+  { id: 'africa', lat: 4, lon: 21, worlds: ['savanna-safari'], color: '#FFD66B', motif: 'savanna' },
+  { id: 'asia', lat: 34, lon: 100, worlds: ['lantern-valley'], color: '#F47C8C', motif: 'lantern' },
   { id: 'oceania', lat: -25, lon: 134, worlds: ['coral-cove'], color: '#6FD6C8', motif: 'reef' },
-  { id: 'antarctica', lat: -80, lon: 40, worlds: [], color: '#C9D6FF', motif: 'penguin' },
+  { id: 'antarctica', lat: -80, lon: 40, worlds: ['penguin-point'], color: '#C9D6FF', motif: 'penguin' },
 ];
 
-/** The region a world lives in (worlds not placed anywhere fall back to the Wonder Isles). */
-export function regionOfWorld(worldId: string): Region {
-  return REGIONS.find((r) => r.worlds.includes(worldId)) ?? REGIONS[1];
+/** Anything the balloon can fly to: a continent region, or a famous place inside one. */
+export type Destination = Pick<Region, 'id' | 'lat' | 'lon' | 'worlds' | 'color'>;
+
+/** Where a world lives: a place, else a region (worlds not placed anywhere fall back to the Wonder Isles). */
+export function regionOfWorld(worldId: string): Destination {
+  return PLACES.find((p) => p.worlds.includes(worldId)) ?? REGIONS.find((r) => r.worlds.includes(worldId)) ?? REGIONS[1];
 }
 
-export const findRegion = (id: string): Region | undefined => REGIONS.find((r) => r.id === id);
-export const regionName = (r: Region): string => t(`region.${r.id}`);
+/** A region by id — or a place, since a place with worlds opens just like a region does. */
+export const findRegion = (id: string): Destination | undefined => REGIONS.find((r) => r.id === id) ?? PLACES.find((p) => p.id === id);
+export const regionName = (r: Destination): string => t(isPlace(r) ? `place.${r.id}` : `region.${r.id}`);
 
 addStrings({
   en: {

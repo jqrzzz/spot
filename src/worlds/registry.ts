@@ -4,9 +4,15 @@ import monsterPop from './monster-pop/index.ts';
 import frostlight from './frostlight/index.ts';
 import jingleBell from './jingle-bell/index.ts';
 import coralCove from './coral-cove/index.ts';
+import penguinPoint from './penguin-point/index.ts';
+import lanternValley from './lantern-valley/index.ts';
+import savannaSafari from './savanna-safari/index.ts';
+import castleTown from './castle-town/index.ts';
+import rainforestCanopy from './rainforest-canopy/index.ts';
+import sunsetCanyon from './sunset-canyon/index.ts';
 
 /** The worlds shown in the game, in display order. */
-export const WORLDS: World[] = [rainbowValley, monsterPop, frostlight, jingleBell, coralCove];
+export const WORLDS: World[] = [rainbowValley, monsterPop, frostlight, jingleBell, coralCove, sunsetCanyon, rainforestCanopy, castleTown, savannaSafari, lanternValley, penguinPoint];
 
 export function findWorld(id: string): World | undefined {
   return WORLDS.find((w) => w.id === id);

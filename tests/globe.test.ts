@@ -1,7 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { PLACES, findPlace, isPlace, placesIn } from '../src/atlas/places.ts';
+import { REGIONS, findRegion, regionName, regionOfWorld } from '../src/atlas/regions.ts';
+import { hasGlyph, hasPostcard, placePinArt, postcardArt, stampArt } from '../src/atlas/postcards.ts';
+import { __dicts, setLang, t } from '../src/core/i18n.ts';
 import {
   LANDMASSES,
+  arcDistance,
   clipLine,
   clipRing,
   densify,
@@ -145,4 +150,79 @@ test('every landmass projects to valid path data from several views', () => {
   const africa = shapes.find((s) => s.id === 'africa')!;
   const m = viewRot({ lon: 20, lat: 0 });
   assert.ok(africa.rings[0].every((v) => rotateVec(v, m)[2] > 0));
+});
+
+/* ------------------------------------------------------------------ famous places */
+
+test('places: unique ids (regions too), valid lat/lon, a real region, a worlds list', () => {
+  assert.ok(PLACES.length >= 14);
+  const ids = [...REGIONS.map((r) => r.id), ...PLACES.map((p) => p.id)];
+  assert.equal(new Set(ids).size, ids.length, 'ids are unique across regions and places (they share a route)');
+  for (const p of PLACES) {
+    assert.match(p.id, /^[a-z][a-z-]*$/, p.id);
+    assert.ok(Number.isFinite(p.lat) && p.lat >= -90 && p.lat <= 90, `${p.id} lat`);
+    assert.ok(Number.isFinite(p.lon) && p.lon >= -180 && p.lon <= 180, `${p.id} lon`);
+    assert.ok(REGIONS.some((r) => r.id === p.region), `${p.id} → region ${p.region}`);
+    assert.ok(Array.isArray(p.worlds), `${p.id} worlds`);
+    assert.match(p.color, /^#[0-9A-Fa-f]{6}$/, `${p.id} colour`);
+  }
+});
+
+test('places: every place has a name and a spoken teaser in English and Spanish', () => {
+  for (const p of PLACES) {
+    for (const lang of ['en', 'es'] as const) {
+      const name = __dicts[lang][`place.${p.id}`];
+      const say = __dicts[lang][`place.${p.id}.say`];
+      assert.ok(name && name.length > 2, `${lang} name for ${p.id}`);
+      assert.ok(say && say.length > 20 && say.length < 140, `${lang} teaser for ${p.id}`);
+    }
+    assert.notEqual(__dicts.es[`place.${p.id}.say`], __dicts.en[`place.${p.id}.say`], `${p.id} teaser is translated`);
+  }
+  for (const k of ['place.soon', 'place.soonSay', 'place.postcard', 'place.listen']) assert.ok(__dicts.en[k] && __dicts.es[k], k);
+});
+
+test('places: each has its own postcard, pin glyph and stamp, with clean markup', () => {
+  for (const p of PLACES) {
+    assert.ok(hasPostcard(p.id), `${p.id} postcard`);
+    assert.ok(hasGlyph(p.id), `${p.id} glyph`);
+    for (const markup of [postcardArt(p.id), placePinArt(p.id, p.color), stampArt(p.id, p.color)]) {
+      assert.ok(markup.length > 200, `${p.id} has a picture`);
+      assert.ok(!/NaN|undefined|Infinity|\[object/.test(markup), `${p.id} markup is clean`);
+      assert.ok(!/<text\b/.test(markup), `${p.id} has no text in the art`);
+    }
+  }
+});
+
+test('places: pins do not sit on top of region pins or of each other', () => {
+  for (const p of PLACES) {
+    for (const r of REGIONS) assert.ok(arcDistance([p.lon, p.lat], [r.lon, r.lat]) > 3, `${p.id} vs region ${r.id}`);
+    for (const q of PLACES) if (q !== p) assert.ok(arcDistance([p.lon, p.lat], [q.lon, q.lat]) > 3, `${p.id} vs ${q.id}`);
+  }
+});
+
+test('places open like regions: findRegion, regionName and regionOfWorld know them', () => {
+  setLang('en');
+  const giza = findRegion('giza');
+  assert.ok(giza && isPlace(giza));
+  assert.equal(regionName(giza), 'Pyramids of Giza');
+  const africa = findRegion('africa')!;
+  assert.equal(regionName(africa), 'Africa');
+  assert.ok(!isPlace(africa));
+  assert.deepEqual(placesIn('europe').map((p) => p.id).sort(), ['eiffel-tower', 'iceland', 'venice']);
+  setLang('es');
+  assert.equal(regionName(giza), 'Pirámides de Guiza');
+  assert.equal(t('place.soon', { place: regionName(giza) }), 'Pirámides de Guiza, muy pronto');
+  setLang('en');
+  assert.equal(t('place.soon', { place: regionName(giza) }), 'Pyramids of Giza, coming soon');
+  // Giving a place a world is all it takes: the world now lives there.
+  const home = regionOfWorld('coral-cove').id;
+  const sydney = findPlace('sydney-harbour')!;
+  sydney.worlds.push('coral-cove');
+  try {
+    assert.equal(regionOfWorld('coral-cove').id, 'sydney-harbour');
+    assert.equal(findRegion('sydney-harbour')!.worlds.length, 1);
+  } finally {
+    sydney.worlds.pop();
+  }
+  assert.equal(regionOfWorld('coral-cove').id, home);
 });

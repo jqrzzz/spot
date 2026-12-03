@@ -31,7 +31,8 @@ export function worldsScreen(pid: string, rid?: string): Screen {
     button({ label: t('nav.stickers'), icon: 'book', cls: 'btn-round', onTap: () => go({ name: 'stickers', pid }) }),
   );
 
-  const list = h('div', { class: 'world-list', '--worlds': String(Math.max(2, worlds.length)) });
+  // One row for a region's few worlds (a lone world is centred); the all-worlds page wraps into rows of four and scrolls.
+  const list = h('div', { class: worlds.length > 4 ? 'world-list many' : worlds.length === 1 ? 'world-list single' : 'world-list', '--worlds': String(Math.max(2, Math.min(4, worlds.length))) });
   worlds.forEach((w, i) => {
     const total = w.levels.length;
     const done = w.levels.filter((l) => store.isDone(pid, l.id)).length;

@@ -12,7 +12,7 @@
  */
 import { P, circle, darken, defs, ellipse, face, g, lighten, linear, n, path, polar, radial, range, rect, rng, scatter, shine, sparkle, stroke, url } from '../../art/kit.ts';
 import type { Mood } from '../../art/kit.ts';
-import { place } from '../frostlight/props.ts';
+import { frostDefs, place } from '../frostlight/props.ts';
 
 export { place };
 export { sun, moon, softCloud } from '../frostlight/props.ts';
@@ -66,6 +66,8 @@ export const R = {
 /** Shared Coral Cove gradients (ids prefixed `rf`). Include once per picture. */
 export function reefDefs(): string {
   return (
+    // The re-exported Frostlight sun/moon/clouds use these gradients.
+    frostDefs() +
     linear('rfWater', [
       [0, '#D4FAF3'],
       [0.28, '#A6EBE8'],

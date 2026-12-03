@@ -176,8 +176,107 @@
   opacity: 0.9;
 }
 
+/* The button itself is positioned with an inline transform every frame: squish the picture
+   inside it instead, or the shared .squish animation would yank the pin to the corner. */
+.globe-pin.squish,
+.globe-place.squish {
+  animation: none;
+}
+
 .globe-pin.squish .pin-bob {
   animation: squish 0.42s var(--ease-squish);
+}
+
+/* ------------------------------------------------------------------ place pins (postcards) */
+
+.globe-place {
+  --m: var(--mark, 30px);
+  --t: max(44px, calc(var(--m) + 14px));
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: var(--t);
+  height: var(--t);
+  margin: calc(var(--t) / -2) 0 0 calc(var(--t) / -2);
+  padding: 0;
+  border: 0;
+  /* Round hit area, so a place never steals taps from a neighbouring region pin's corner. */
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: opacity 0.22s;
+  will-change: transform;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.globe-place.far {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.place-bob {
+  display: block;
+  width: var(--m);
+  height: var(--m);
+  border-radius: 50%;
+}
+
+.place-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transition: transform 0.2s var(--ease-squish);
+}
+
+.globe-place:focus-visible .place-svg {
+  transform: scale(1.16);
+}
+
+@media (hover: hover) {
+  .globe-place:hover .place-svg {
+    transform: scale(1.16);
+  }
+}
+
+.globe-place:focus-visible {
+  outline: none;
+}
+
+.globe-place:focus-visible .place-bob {
+  outline: 4px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.globe-place.squish .place-svg {
+  animation: squish 0.42s var(--ease-squish);
+}
+
+/* A place with its own worlds glows and bobs, like an open region pin. */
+.globe-place.open .place-bob {
+  position: relative;
+  animation: gl-bob 1.8s ease-in-out infinite;
+}
+
+.globe-place.open .place-bob::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 190%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, var(--pc) 38%, transparent 68%);
+  transform: translate(-50%, -50%);
+  animation: gl-glow 1.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.globe-place.open .place-svg {
+  position: relative;
 }
 
 @keyframes gl-bob {
@@ -220,6 +319,10 @@
     opacity 0.3s,
     margin-top 0.5s var(--ease-out);
   filter: drop-shadow(0 8px 10px rgba(61, 44, 82, 0.18));
+}
+
+.globe-balloon.at-place {
+  margin-top: calc(var(--bh) * -1 - var(--mark, 30px) * 0.45);
 }
 
 .globe-balloon.flying {
@@ -396,6 +499,147 @@
   color: var(--ink-soft);
 }
 
+/* ------------------------------------------------------------------ postcard (famous places) */
+
+.pc-front {
+  position: relative;
+}
+
+.is-postcard .gc-art {
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 255, 255, 0.6),
+    0 0 0 3px var(--rc-soft);
+}
+
+.pc-stamp {
+  position: absolute;
+  left: 2px;
+  top: 0;
+  width: clamp(46px, 7.5vmin, 62px);
+  aspect-ratio: 64 / 76;
+  rotate: -7deg;
+  filter: drop-shadow(0 3px 4px rgba(61, 44, 82, 0.25));
+  pointer-events: none;
+}
+
+.pc-stamp-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.is-postcard .gc-info {
+  position: relative;
+}
+
+.pc-ribbon {
+  position: absolute;
+  left: 50%;
+  top: -24px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-width: 220px;
+  margin: 0;
+  padding: 6px 46px 14px;
+  transform: translateX(-50%) rotate(-2.5deg);
+  filter: drop-shadow(0 5px 6px rgba(61, 44, 82, 0.2));
+  animation: pc-ribbon-in 0.6s 0.15s var(--ease-squish) both;
+}
+
+.pc-ribbon-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.pc-ribbon-svg path {
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.pc-ribbon-svg .rb-band {
+  fill: var(--rc);
+}
+
+.pc-ribbon-svg .rb-tail {
+  fill: color-mix(in srgb, var(--rc) 72%, var(--ink));
+}
+
+.pc-ribbon-text {
+  position: relative;
+  font-size: clamp(22px, 3.4vmin, 27px);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+@keyframes pc-ribbon-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) rotate(-9deg) scale(0.6);
+  }
+}
+
+@keyframes pc-ribbon-side {
+  from {
+    opacity: 0;
+    transform: rotate(-9deg) scale(0.6);
+  }
+}
+
+.is-postcard.is-soon .gc-info {
+  padding-top: 30px;
+}
+
+.pc-region {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 14px 4px 10px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 3px var(--rc-soft);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.pc-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--dc);
+  box-shadow: inset 0 0 0 2.5px rgba(61, 44, 82, 0.55);
+}
+
+.pc-teaser {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 420px;
+  margin-top: 2px;
+  text-align: left;
+}
+
+.pc-teaser p {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.pc-listen {
+  flex: 0 0 auto;
+}
+
 /* ------------------------------------------------------------------ short / wide screens */
 
 @media (max-height: 560px) and (min-aspect-ratio: 5/4) {
@@ -448,6 +692,36 @@
   .gc-go.btn-primary {
     height: 58px;
     font-size: 24px;
+  }
+  .pc-front {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+  .pc-front .gc-art {
+    flex: 1;
+    height: auto;
+  }
+  /* The picture is short here: the ribbon goes under the words instead of over the scene. */
+  .pc-ribbon {
+    position: relative;
+    top: auto;
+    left: auto;
+    order: 10;
+    min-width: 0;
+    margin-top: 2px;
+    padding: 4px 34px 11px;
+    transform: rotate(-2deg);
+    animation-name: pc-ribbon-side;
+  }
+  .pc-ribbon-text {
+    font-size: 20px;
+  }
+  .is-postcard.is-soon .gc-info {
+    padding-top: 14px;
+  }
+  .pc-teaser p {
+    font-size: 16px;
   }
 }
 

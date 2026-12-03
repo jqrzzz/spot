@@ -37,6 +37,9 @@ try {
     page.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`));
     const tap = async (x, y) => (vp.touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
     const tapEl = async (sel) => {
+      // Scroll it into view first, as a child would (the all-worlds page scrolls once it has many worlds).
+      await page.locator(sel).first().scrollIntoViewIfNeeded();
+      await page.waitForTimeout(250);
       const box = await page.locator(sel).first().boundingBox();
       if (!box) throw new Error(`not visible: ${sel}`);
       await tap(box.x + box.width / 2, box.y + box.height / 2);

@@ -37,6 +37,9 @@ export interface WorldReport {
   levels: LevelReport[];
 }
 
+/** Most differences a single picture may ask for (big-kid mode). */
+export const MAX_BIG = 11;
+
 export const LIMITS = {
   VISIBLE_DELTA: 40, // per-channel change that reads as clearly visible
   ANY_DELTA: 10, // smallest change we treat as "different"
@@ -137,6 +140,10 @@ export async function validateLevel(world: World, level: Level): Promise<LevelRe
   if (!/^[a-z]{2}-\d+$/.test(level.id)) warnings.push(`level id "${level.id}" should look like "rv-1"`);
   if (!level.title?.trim()) errors.push('missing title');
   if (!(level.findCount >= 3 && level.findCount <= 6)) errors.push(`findCount ${level.findCount} is outside 3–6`);
+  if (level.bigCount !== undefined) {
+    if (!(level.bigCount > level.findCount && level.bigCount <= MAX_BIG)) errors.push(`bigCount ${level.bigCount} must be above findCount (${level.findCount}) and at most ${MAX_BIG}`);
+    if (level.differences.length < level.bigCount) errors.push(`only ${level.differences.length} differences for bigCount ${level.bigCount}`);
+  }
   if (level.differences.length < level.findCount) errors.push(`only ${level.differences.length} differences for findCount ${level.findCount}`);
   else if (level.differences.length < level.findCount + 2) warnings.push(`${level.differences.length} candidates — aim for findCount + 2 (${level.findCount + 2}) so replays feel fresh`);
 
@@ -221,7 +228,7 @@ export async function validateWorld(world: World, only?: string | null): Promise
   const warnings: string[] = [];
   const levels: LevelReport[] = [];
   if (!only) {
-    if (world.levels.length < 5 || world.levels.length > 8) warnings.push(`world has ${world.levels.length} levels (aim for 5–8)`);
+    if (world.levels.length < 5 || world.levels.length > 11) warnings.push(`world has ${world.levels.length} levels (aim for 5–11)`);
     const lids = new Set<string>();
     const sids = new Set<string>([world.badge.id]);
     world.levels.forEach((l, i) => {

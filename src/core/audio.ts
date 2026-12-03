@@ -506,6 +506,118 @@ const SONGS: Record<Track, SongFactory> = {
       if (m > 0) a.mBell(m, t, 0.9, 0.05);
     },
   }),
+  // Sunset Canyon: an original bouncy country trot (D major), "clip-clop" percussion.
+  canyon: (a) => ({
+    bpm: 108,
+    chords: [
+      [38, 62, 66, 69],
+      [43, 62, 67, 71],
+      [45, 61, 64, 69],
+      [38, 62, 66, 69],
+    ],
+    play(step, ch, t, beat) {
+      if (beat === 0 || beat === 4) a.mTone('triangle', beat === 0 ? ch[0] : ch[0] + 7, t, 0.01, 0.3, 0.11);
+      if (beat === 2 || beat === 6) ch.slice(1).forEach((m) => a.mTone('triangle', m, t, 0.004, 0.14, 0.025));
+      if (beat % 2 === 1) a.mHat(t, 0.01);
+      const mel = [
+        [74, -1, 78, 81, 78, -1, 74, -1],
+        [79, -1, 76, -1, 74, -1, -1, -1],
+        [76, -1, 81, -1, 79, 76, 73, -1],
+        [74, -1, -1, -1, 69, -1, -1, -1],
+      ][Math.floor(step / 8) % 4];
+      if (Math.floor(step / 32) % 2 === 0 && mel[beat] > 0) a.mBell(mel[beat], t, 0.8, 0.045);
+    },
+  }),
+  // Rainforest Canopy: original marimba groove with soft jungle percussion (A minor).
+  jungle: (a) => ({
+    bpm: 112,
+    chords: [
+      [45, 60, 64, 69],
+      [41, 60, 65, 69],
+      [43, 59, 62, 67],
+      [40, 59, 64, 68],
+    ],
+    play(step, ch, t, beat) {
+      const pat = [1, 3, 2, 1, 3, 2, 1, 3];
+      a.mTone('sine', ch[pat[beat]] + 12, t, 0.002, 0.2, 0.05);
+      a.mTone('triangle', ch[pat[beat]] + 24, t, 0.002, 0.08, 0.015);
+      if (beat === 0 || beat === 3 || beat === 6) a.mTone('sine', ch[0], t, 0.01, 0.35, 0.1);
+      a.mHat(t, beat % 2 ? 0.006 : 0.012);
+      if (Math.floor(step / 32) % 2 === 1 && (beat === 2 || beat === 5)) a.mBell(ch[3] + 24, t, 0.7, 0.03);
+    },
+  }),
+  // Storybook Castle Town: an original music-box waltz (F major, 3/4 feel over the 8-step bar).
+  castle: (a) => ({
+    bpm: 96,
+    chords: [
+      [41, 57, 60, 65],
+      [46, 58, 62, 65],
+      [48, 58, 64, 67],
+      [41, 57, 60, 65],
+    ],
+    play(step, ch, t, beat) {
+      const w = step % 6;
+      if (w === 0) a.mTone('sine', ch[0], t, 0.02, 1.2, 0.08);
+      if (w === 2 || w === 4) [ch[1], ch[2], ch[3]].forEach((m) => a.mBell(m + 12, t, 0.7, 0.02));
+      const mel = [77, -1, 81, -1, 84, -1, 82, -1, 79, -1, 77, -1, 76, -1, 79, -1, 77, -1, -1, -1, -1, -1, -1, -1];
+      const m = mel[step % 24];
+      if (m > 0 && Math.floor(step / 48) % 2 === 0) a.mBell(m, t, 1.2, 0.05);
+      void beat;
+    },
+  }),
+  // Savanna Safari: an original sunny groove with shaker and kalimba-like plinks (G major).
+  safari: (a) => ({
+    bpm: 100,
+    chords: [
+      [43, 59, 62, 67],
+      [48, 60, 64, 67],
+      [40, 59, 64, 67],
+      [50, 62, 66, 69],
+    ],
+    play(step, ch, t, beat) {
+      const bass = [ch[0], -1, ch[0], -1, ch[0] + 7, -1, ch[0] + 5, -1];
+      if (bass[beat] > 0) a.mTone('triangle', bass[beat], t, 0.01, 0.28, 0.1);
+      if (beat % 2 === 1 || beat === 4) a.mTone('sine', ch[1 + (beat % 3)] + 24, t, 0.002, 0.25, 0.035);
+      a.mHat(t, beat % 2 ? 0.012 : 0.006);
+      const mel = [79, -1, 81, 83, -1, 79, -1, -1, 76, -1, 79, -1, 74, -1, -1, -1];
+      if (Math.floor(step / 32) % 2 === 1 && mel[step % 16] > 0) a.mBell(mel[step % 16], t, 0.9, 0.045);
+    },
+  }),
+  // Lantern Festival: an original gentle pentatonic melody over soft bells (C major pentatonic).
+  lantern: (a) => ({
+    bpm: 80,
+    chords: [
+      [48, 60, 64, 67],
+      [45, 57, 60, 64],
+      [43, 55, 62, 67],
+      [48, 60, 64, 67],
+    ],
+    play(step, ch, t, beat) {
+      if (beat === 0) a.mTone('sine', ch[0], t, 0.3, 2.6, 0.06);
+      if (beat === 4) a.mTone('sine', ch[0] + 7, t, 0.3, 1.8, 0.035);
+      const mel = [76, -1, 79, -1, 81, -1, 79, 76, 74, -1, 72, -1, 74, -1, -1, -1, 79, -1, 81, -1, 84, -1, 81, 79, 76, -1, 74, -1, 72, -1, -1, -1];
+      const m = mel[step % 32];
+      if (m > 0) a.mBell(m, t, 1.6, 0.05);
+      if (beat === 6 && (step >> 3) % 2) a.mBell(ch[3] + 24, t, 1.8, 0.02);
+    },
+  }),
+  // Penguin Point: an original playful "waddle" (E-flat major), plucky bass and pops.
+  penguin: (a) => ({
+    bpm: 116,
+    chords: [
+      [39, 63, 67, 70],
+      [44, 63, 68, 72],
+      [46, 62, 65, 70],
+      [39, 63, 67, 70],
+    ],
+    play(step, ch, t, beat) {
+      const bass = [ch[0], -1, ch[0] + 12, -1, ch[0] + 7, -1, ch[0] + 12, -1];
+      if (bass[beat] > 0) a.mTone('triangle', bass[beat], t, 0.005, 0.18, 0.1);
+      if (beat === 2 || beat === 6) ch.slice(1).forEach((m) => a.mTone('square', m, t, 0.003, 0.06, 0.012));
+      const mel = [75, 77, 79, -1, 82, -1, 79, -1, 80, -1, 77, -1, 75, -1, -1, -1];
+      if (Math.floor(step / 32) % 2 === 0 && mel[step % 16] > 0) a.mBell(mel[step % 16], t, 0.6, 0.045);
+    },
+  }),
   // Jingle Bell Village: an original, bouncy Christmas music box with sleigh bells (G major).
   jingle: (a) => ({
     bpm: 112,
