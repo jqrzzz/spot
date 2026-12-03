@@ -2410,3 +2410,14 @@ button {
   stroke-width: 2.2;
   stroke-linejoin: round;
 }
+
+/* Many differences (big-kid mode, up to 11): smaller stars so the bar still fits. */
+.progress.many {
+  gap: 1px;
+  padding: 5px 10px;
+}
+
+.progress.many .slot svg {
+  width: clamp(17px, 2.9vmin, 26px);
+  height: clamp(17px, 2.9vmin, 26px);
+}

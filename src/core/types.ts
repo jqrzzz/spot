@@ -96,6 +96,11 @@ export interface Level {
   /** How many differences a child finds in one play (3–6). */
   findCount: number;
   /**
+   * Big-kid (challenge) mode: how many differences to find, up to 11. Defaults to findCount + 1.
+   * The level needs at least this many candidates; list them easiest first.
+   */
+  bigCount?: number;
+  /**
    * Candidate differences. The first `findCount` entries are the curated first-play set
    * (easiest first). Extra candidates (ideally 2) make replays feel fresh.
    */
@@ -117,7 +122,7 @@ export interface WorldTheme {
   path: string;
 }
 
-export type MusicStyle = 'valley' | 'pop' | 'frost' | 'jingle' | 'reef';
+export type MusicStyle = 'valley' | 'pop' | 'frost' | 'jingle' | 'reef' | 'canyon' | 'jungle' | 'castle' | 'safari' | 'lantern' | 'penguin';
 
 export interface World {
   id: string;

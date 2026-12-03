@@ -9,36 +9,10 @@ import { findWorld } from '../worlds/registry.ts';
 import { button, h, pulse, svg } from '../ui/dom.ts';
 import { go, type Screen } from '../ui/router.ts';
 import { playerChip } from './worlds.ts';
+import { pathLayout } from '../ui/path-layout.ts';
 import { regionOfWorld } from '../atlas/regions.ts';
 import { t } from '../core/i18n.ts';
 import { isBig, quip } from '../core/persona.ts';
-
-const LANDSCAPE: [number, number][] = [
-  [0.12, 0.66],
-  [0.31, 0.36],
-  [0.5, 0.64],
-  [0.69, 0.36],
-  [0.88, 0.62],
-];
-const PORTRAIT: [number, number][] = [
-  [0.3, 0.12],
-  [0.7, 0.31],
-  [0.32, 0.5],
-  [0.68, 0.69],
-  [0.4, 0.88],
-];
-
-/** Node positions (fractions of the path area) for n levels: the tuned 5-level path, else an even zigzag. */
-function pathPoints(n: number, landscape: boolean): [number, number][] {
-  if (n === 5) return landscape ? LANDSCAPE : PORTRAIT;
-  const out: [number, number][] = [];
-  for (let i = 0; i < n; i++) {
-    const t = n === 1 ? 0.5 : i / (n - 1);
-    const zig = i % 2 === 0;
-    out.push(landscape ? [0.1 + t * 0.8, zig ? 0.66 : 0.36] : [zig ? 0.3 : 0.7, 0.11 + t * 0.78]);
-  }
-  return out;
-}
 
 export function mapScreen(pid: string, wid: string): Screen {
   const world = findWorld(wid);
@@ -111,10 +85,7 @@ export function mapScreen(pid: string, wid: string): Screen {
     const W = area.clientWidth;
     const H = area.clientHeight;
     if (!W || !H) return;
-    const wide = W / H >= 1.05;
-    const pts = pathPoints(nodes.length, wide);
-    const crowd = Math.min(1, 5.5 / Math.max(1, nodes.length));
-    const size = Math.round(Math.max(72, Math.min(150, Math.min(W, H) * (wide ? 0.24 : 0.17) * crowd)));
+    const { pts, size } = pathLayout(nodes.length, W, H);
     area.style.setProperty('--node', `${size}px`);
     const n = Math.min(nodes.length, pts.length);
     const abs = pts.slice(0, n).map(([x, y]) => [x * W, y * H] as [number, number]);

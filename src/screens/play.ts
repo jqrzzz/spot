@@ -101,7 +101,8 @@ export function playScreen(pid: string, lid: string): Screen {
   const level = world.levels[index];
   const buddy = getBuddy(profile.buddy);
   const challenge = !!profile.challenge;
-  const extra = challenge ? CHALLENGE.extra : 0;
+  // Big kids find more: the level's bigCount (up to 11), or one more than little kids.
+  const extra = challenge ? (level.bigCount ? Math.max(0, level.bigCount - level.findCount) : CHALLENGE.extra) : 0;
 
   /* ---------------------------------------------------------------- round */
   const progress = store.progress(pid);
@@ -152,7 +153,7 @@ export function playScreen(pid: string, lid: string): Screen {
   });
 
   const mapBtn = button({ label: t('nav.backMap'), icon: 'map', cls: 'btn-round', onTap: () => go({ name: 'map', pid, wid: world.id }) });
-  const progressEl = h('div', { class: 'progress', role: 'status', 'aria-live': 'polite', 'aria-label': t('play.found', { n: 0, total: round.diffs.length }) });
+  const progressEl = h('div', { class: round.diffs.length > 7 ? 'progress many' : 'progress', role: 'status', 'aria-live': 'polite', 'aria-label': t('play.found', { n: 0, total: round.diffs.length }) });
   const heartsEl = h('div', { class: 'strikes', role: 'status', 'aria-live': 'polite' });
   const hearts = challenge
     ? Array.from({ length: CHALLENGE.hearts }, (_, i) => {
