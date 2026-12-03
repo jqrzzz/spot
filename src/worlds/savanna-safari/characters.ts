@@ -977,7 +977,7 @@ export function hippoPeek(x: number, y: number, s: number, o: { color?: string; 
   return place(a, x, y, s, !!o.flip);
 }
 
-/** Little tortoise on (x, base) facing right. ≈ 90 wide × 55 tall at s = 1. */
+/** Little tortoise on (x, base) facing right. ≈ 115 wide × 55 tall at s = 1. `mood` sleepy/calm/joy closes its eye. */
 export function tortoise(x: number, base: number, s: number, o: { shell?: string; skin?: string; mood?: Mood; flip?: boolean } = {}): string {
   const sh = o.shell ?? '#E9C07A';
   const sl = darken(sh, 0.4);
@@ -991,7 +991,9 @@ export function tortoise(x: number, base: number, s: number, o: { shell?: string
   a += path('M-12 -48L-6 -32H10L16 -48M-6 -32L-14 -14M10 -32L16 -14M-6 -32L-30 -28M10 -32L32 -28', 'none', { ...stroke(sl, 2.2), opacity: 0.6 });
   a += path('M-40 -12Q0 -2 40 -12', 'none', stroke(lighten(sh, 0.3), 5)) + path('M-42 -10Q0 0 42 -10', 'none', stroke(sl, 2.6));
   a += shine(-18, -42, 8, 4, -25, 0.5);
-  a += circle(52, -21, 2.4, P.ink) + circle(53, -22, 0.9, '#FFFFFF') + path('M54 -14q3 2 5 -1', 'none', stroke(P.ink, 1.6)) + ellipse(54, -16, 2.6, 1.6, P.blush, { opacity: 0.6 });
+  const closed = o.mood === 'sleepy' || o.mood === 'calm' || o.mood === 'joy';
+  a += closed ? path('M49 -22q3 3 6 0', 'none', stroke(P.ink, 1.8)) : circle(52, -21, 2.4, P.ink) + circle(53, -22, 0.9, '#FFFFFF');
+  a += path('M54 -14q3 2 5 -1', 'none', stroke(P.ink, 1.6)) + ellipse(54, -16, 2.6, 1.6, P.blush, { opacity: 0.6 });
   return place(a, x, base, s, !!o.flip);
 }
 
