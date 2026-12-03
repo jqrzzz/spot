@@ -845,8 +845,9 @@ const BAOBAB_FRUIT: Array<[number, number]> = [
 ];
 
 /**
- * Giant baobab, trunk foot at (x, base). ≈ 300 wide × 330 tall at s = 1 without the
- * treehouse, ≈ 410 tall with it. The hollow (if any) is at local (24, −120).
+ * Giant baobab, trunk foot at (x, base). Trunk ≈ 235 wide; ≈ 380 wide with the leafy crown;
+ * ≈ 360 tall at s = 1 without the treehouse, ≈ 410 tall with it. The hollow (if any) is at
+ * local (24, −120); the treehouse platform is at local y −246.
  */
 export function baobab(x: number, base: number, s: number, o: BaobabOpts = {}): string {
   const ln = SV.baobabLine;
@@ -1369,7 +1370,7 @@ const LODGE_BASKETS: Array<[number, number, number]> = [
 
 /**
  * Cosy safari lodge with a big thatched roof, a veranda, a patterned wall band and a
- * doorway curtain. Ground centre (x, base). ≈ 360 wide × 270 tall at s = 1.
+ * doorway curtain. Ground centre (x, base). ≈ 375 wide × 275 tall at s = 1.
  */
 export function lodge(x: number, base: number, s: number, o: LodgeOpts = {}): string {
   const wall = o.wall ?? SV.wall;
@@ -1429,7 +1430,7 @@ export function lodge(x: number, base: number, s: number, o: LodgeOpts = {}): st
 /** Scene points of the lodge's veranda baskets. */
 export const lodgeBasketPoints = (x: number, base: number, s: number, count: number, flip = false): Array<[number, number]> => LODGE_BASKETS.slice(0, clamp(count, 0, 3)).map(([lx, ly, k]) => toScene(x, base, s, flip, lx, ly - 22 * k));
 
-/** Small round thatched hut (rondavel) on (x, base). ≈ 160 wide × 180 tall at s = 1. */
+/** Small round thatched hut (rondavel) on (x, base). ≈ 160 wide × 200 tall at s = 1. */
 export function hut(x: number, base: number, s: number, o: { wall?: string; roof?: string; door?: string; band?: Pattern | false; bandColors?: string[]; window?: boolean; lit?: boolean; flip?: boolean } = {}): string {
   const wall = o.wall ?? SV.wall;
   const wl = darken(wall, 0.36);

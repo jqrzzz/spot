@@ -471,7 +471,7 @@ export interface JabariOpts extends SafariCharOpts {
   ruff?: 'fluffy' | 'tuft';
 }
 
-/** Jabari the lion cub (≈ 165 tall at s = 1, ≈ 130 wide with his tail). Ground point between his paws. */
+/** Jabari the lion cub (≈ 180 tall at s = 1 with his ruff, ≈ 130 wide with his tail). Ground point between his paws. */
 export function jabari(x: number, y: number, o: JabariOpts = {}): string {
   const s = o.s ?? 1;
   const fur = o.fur ?? LION.fur;
