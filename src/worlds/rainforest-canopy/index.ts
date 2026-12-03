@@ -8,7 +8,7 @@
  * capybara, Luna the jaguar cub and Zip the hummingbird live here. Learning themes: jungle
  * colours, patterns (wings, spots, beaks, weaving) and animals (nature).
  *
- * Levels (ra-1 … ra-11) are added later; this file only wires up the foundation.
+ * Eleven pictures: ra-1 … ra-11.
  */
 import type { World } from '../../core/types.ts';
 import { level1 } from './level-1.ts';

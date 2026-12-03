@@ -9,7 +9,7 @@
  * zebra foal and Kiko the meerkat live here. Learning themes: counting herds and flocks,
  * big-and-small animals, patterns and the times of day.
  *
- * Levels `sa-1` … `sa-11` are drawn later from the props and characters in this folder.
+ * Eleven pictures: `sa-1` … `sa-11`, drawn from the props and characters in this folder.
  */
 import type { World } from '../../core/types.ts';
 import { level1 } from './level-1.ts';

@@ -26,7 +26,6 @@ const world: World = {
   name: 'Coral Cove',
   tagline: 'Ocean colours, counting & sea creatures',
   theme: { sky: ['#C6F3EE', '#FFE4D8'], accent: '#F07A95', deep: '#22506A', path: '#FFFFFF' },
-  // placeholder until a reef track is added
   music: 'reef',
   cover,
   mapArt,

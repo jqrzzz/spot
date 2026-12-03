@@ -6,7 +6,7 @@
  * dumplings, dragon boats and fireworks under the full moon. Dumpling the panda cub, Ren the red
  * panda, Kumo the crane, Suki the snow monkey and Goldie the koi live here. Learning themes:
  * patterns (lanterns, kites), colours, counting (petals, koi, ducklings, dumplings) and nature.
- * Pictures `lv-1` … `lv-11` are added to `levels` as they are drawn.
+ * Eleven pictures: `lv-1` … `lv-11`.
  */
 import type { World } from '../../core/types.ts';
 import { level1 } from './level-1.ts';

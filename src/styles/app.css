@@ -644,6 +644,17 @@ button {
   margin: 0 auto;
 }
 
+.world-list.many {
+  align-content: start;
+  grid-auto-rows: max-content;
+}
+
+.world-list.single {
+  /* a lone world: centred, and never wider than the screen height lets its card fit */
+  grid-template-columns: minmax(0, min(520px, calc((100vh - 270px) * 1.33)));
+  justify-content: center;
+}
+
 .world-card {
   position: relative;
   border: 0;
@@ -701,6 +712,7 @@ button {
 
 .world-dots {
   display: flex;
+  flex-wrap: wrap;
   gap: 3px;
   margin-top: 4px;
 }
@@ -709,6 +721,11 @@ button {
   width: clamp(18px, 1.9vw, 24px);
   height: clamp(18px, 1.9vw, 24px);
   color: #e4dbf3;
+}
+
+.world-list.many .world-dots i svg {
+  width: clamp(16px, 1.45vw, 20px);
+  height: clamp(16px, 1.45vw, 20px);
 }
 
 .world-dots i.on svg {
@@ -724,6 +741,9 @@ button {
 }
 
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+  .world-list.single {
+    grid-template-columns: minmax(0, min(520px, calc((100vh - 200px) * 1.6)));
+  }
   .world-cover {
     aspect-ratio: 16 / 9;
   }
@@ -2420,4 +2440,16 @@ button {
 .progress.many .slot svg {
   width: clamp(17px, 2.9vmin, 26px);
   height: clamp(17px, 2.9vmin, 26px);
+}
+
+/* Narrow phones: the bar sits between the map buttons and the buddy, so keep 11 stars inside it. */
+@media (max-width: 560px) {
+  .progress.many {
+    gap: 0;
+    padding: 4px 8px;
+  }
+  .progress.many .slot svg {
+    width: 14px;
+    height: 14px;
+  }
 }
