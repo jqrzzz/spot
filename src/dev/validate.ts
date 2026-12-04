@@ -228,7 +228,8 @@ export async function validateWorld(world: World, only?: string | null): Promise
   const warnings: string[] = [];
   const levels: LevelReport[] = [];
   if (!only) {
-    if (world.levels.length < 5 || world.levels.length > 11) warnings.push(`world has ${world.levels.length} levels (aim for 5–11)`);
+    // Continent worlds have 5–11 pictures; a famous place's small world has 3.
+    if (world.levels.length < 3 || world.levels.length > 11) warnings.push(`world has ${world.levels.length} levels (aim for 3–11)`);
     const lids = new Set<string>();
     const sids = new Set<string>([world.badge.id]);
     world.levels.forEach((l, i) => {
