@@ -21,12 +21,13 @@ import giza from './giza/index.ts';
 import galapagos from './galapagos/index.ts';
 import eiffelTower from './eiffel-tower/index.ts';
 import hawaii from './hawaii/index.ts';
+import greatWall from './great-wall/index.ts';
 
 /** The worlds shown in the game, in display order. */
 export const WORLDS: World[] = [
   rainbowValley, monsterPop, frostlight, jingleBell, coralCove, sunsetCanyon, rainforestCanopy, castleTown, savannaSafari, lanternValley, penguinPoint,
   // famous places (src/atlas/places.ts)
-  giza, eiffelTower, iceland, mountFuji, tajMahal, machuPicchu, galapagos, grandCanyon, niagaraFalls, hawaii, sydneyHarbour,
+  giza, eiffelTower, iceland, mountFuji, greatWall, tajMahal, machuPicchu, galapagos, grandCanyon, niagaraFalls, hawaii, sydneyHarbour,
 ];
 
 export function findWorld(id: string): World | undefined {

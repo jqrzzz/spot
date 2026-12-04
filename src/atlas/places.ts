@@ -23,7 +23,7 @@ export const PLACES: Place[] = [
   { id: 'venice', region: 'europe', lat: 45.44, lon: 12.33, worlds: [], color: '#8FD3F5' },
   { id: 'iceland', region: 'europe', lat: 64.9, lon: -18.6, worlds: ['iceland'], color: '#9FA9FF' },
   { id: 'mount-fuji', region: 'asia', lat: 35.36, lon: 138.73, worlds: ['mount-fuji'], color: '#FFA8C5' },
-  { id: 'great-wall', region: 'asia', lat: 40.43, lon: 116.57, worlds: [], color: '#FFC08A' },
+  { id: 'great-wall', region: 'asia', lat: 40.43, lon: 116.57, worlds: ['great-wall'], color: '#FFC08A' },
   { id: 'taj-mahal', region: 'asia', lat: 27.17, lon: 78.04, worlds: ['taj-mahal'], color: '#F7B5E0' },
   { id: 'machu-picchu', region: 'south-america', lat: -13.16, lon: -72.55, worlds: ['machu-picchu'], color: '#94DDA6' },
   { id: 'galapagos', region: 'south-america', lat: -0.8, lon: -91.1, worlds: ['galapagos'], color: '#7FDCC0' },
