@@ -10,9 +10,14 @@ import savannaSafari from './savanna-safari/index.ts';
 import castleTown from './castle-town/index.ts';
 import rainforestCanopy from './rainforest-canopy/index.ts';
 import sunsetCanyon from './sunset-canyon/index.ts';
+import sydneyHarbour from './sydney-harbour/index.ts';
 
 /** The worlds shown in the game, in display order. */
-export const WORLDS: World[] = [rainbowValley, monsterPop, frostlight, jingleBell, coralCove, sunsetCanyon, rainforestCanopy, castleTown, savannaSafari, lanternValley, penguinPoint];
+export const WORLDS: World[] = [
+  rainbowValley, monsterPop, frostlight, jingleBell, coralCove, sunsetCanyon, rainforestCanopy, castleTown, savannaSafari, lanternValley, penguinPoint,
+  // famous places (src/atlas/places.ts)
+  sydneyHarbour,
+];
 
 export function findWorld(id: string): World | undefined {
   return WORLDS.find((w) => w.id === id);

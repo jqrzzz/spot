@@ -30,7 +30,7 @@ export const PLACES: Place[] = [
   { id: 'grand-canyon', region: 'north-america', lat: 36.1, lon: -112.1, worlds: [], color: '#FFA98A' },
   { id: 'niagara-falls', region: 'north-america', lat: 43.08, lon: -79.07, worlds: [], color: '#9CC9FF' },
   { id: 'hawaii', region: 'north-america', lat: 19.4, lon: -155.3, worlds: [], color: '#FF9F9F' },
-  { id: 'sydney-harbour', region: 'oceania', lat: -33.86, lon: 151.21, worlds: [], color: '#7FDDD2' },
+  { id: 'sydney-harbour', region: 'oceania', lat: -33.86, lon: 151.21, worlds: ['sydney-harbour'], color: '#7FDDD2' },
 ];
 
 export const findPlace = (id: string): Place | undefined => PLACES.find((p) => p.id === id);
