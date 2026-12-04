@@ -17,7 +17,7 @@ export interface Place extends Destination {
 }
 
 export const PLACES: Place[] = [
-  { id: 'giza', region: 'africa', lat: 29.98, lon: 31.13, worlds: [], color: '#FFCF70' },
+  { id: 'giza', region: 'africa', lat: 29.98, lon: 31.13, worlds: ['giza'], color: '#FFCF70' },
   { id: 'kilimanjaro', region: 'africa', lat: -3.07, lon: 37.35, worlds: [], color: '#FFB98E' },
   { id: 'eiffel-tower', region: 'europe', lat: 48.86, lon: 2.29, worlds: [], color: '#C9B2FF' },
   { id: 'venice', region: 'europe', lat: 45.44, lon: 12.33, worlds: [], color: '#8FD3F5' },
