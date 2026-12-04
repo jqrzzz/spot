@@ -16,12 +16,13 @@ import machuPicchu from './machu-picchu/index.ts';
 import grandCanyon from './grand-canyon/index.ts';
 import tajMahal from './taj-mahal/index.ts';
 import iceland from './iceland/index.ts';
+import mountFuji from './mount-fuji/index.ts';
 
 /** The worlds shown in the game, in display order. */
 export const WORLDS: World[] = [
   rainbowValley, monsterPop, frostlight, jingleBell, coralCove, sunsetCanyon, rainforestCanopy, castleTown, savannaSafari, lanternValley, penguinPoint,
   // famous places (src/atlas/places.ts)
-  iceland, tajMahal, machuPicchu, grandCanyon, niagaraFalls, sydneyHarbour,
+  iceland, mountFuji, tajMahal, machuPicchu, grandCanyon, niagaraFalls, sydneyHarbour,
 ];
 
 export function findWorld(id: string): World | undefined {
