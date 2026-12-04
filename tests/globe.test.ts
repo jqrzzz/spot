@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLACES, findPlace, isPlace, placesIn } from '../src/atlas/places.ts';
+import { WORLDS } from '../src/worlds/registry.ts';
 import { REGIONS, findRegion, regionName, regionOfWorld } from '../src/atlas/regions.ts';
 import { hasGlyph, hasPostcard, placePinArt, postcardArt, stampArt } from '../src/atlas/postcards.ts';
 import { __dicts, setLang, t } from '../src/core/i18n.ts';
@@ -217,12 +218,23 @@ test('places open like regions: findRegion, regionName and regionOfWorld know th
   // Giving a place a world is all it takes: the world now lives there.
   const home = regionOfWorld('coral-cove').id;
   const sydney = findPlace('sydney-harbour')!;
+  const before = sydney.worlds.length;
   sydney.worlds.push('coral-cove');
   try {
     assert.equal(regionOfWorld('coral-cove').id, 'sydney-harbour');
-    assert.equal(findRegion('sydney-harbour')!.worlds.length, 1);
+    assert.equal(findRegion('sydney-harbour')!.worlds.length, before + 1);
   } finally {
     sydney.worlds.pop();
   }
   assert.equal(regionOfWorld('coral-cove').id, home);
+});
+
+test('every famous place is playable: one registered world that lives there', () => {
+  const ids = new Set(WORLDS.map((w) => w.id));
+  for (const p of PLACES) {
+    assert.equal(p.worlds.length, 1, `${p.id} has one world`);
+    assert.ok(ids.has(p.worlds[0]), `${p.id} world ${p.worlds[0]} is registered`);
+    assert.equal(regionOfWorld(p.worlds[0]).id, p.id);
+    assert.equal(WORLDS.find((w) => w.id === p.worlds[0])!.levels.length, 3);
+  }
 });
