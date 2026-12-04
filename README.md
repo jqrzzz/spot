@@ -4,11 +4,12 @@ An original, ad-free spot-the-difference game for young children (first made for
 Children compare two illustrations, tap what is different, and collect stickers — quietly practising
 counting, colours, shapes, patterns, feelings, left & right, seasons and symmetry along the way.
 
-- **Eleven worlds, 101 pictures:**
+- **25 worlds, 143 pictures:**
   - Rainbow Valley · Monster Pop Academy · Frostlight Kingdom · Jingle Bell Village (Christmas): 6 pictures each.
   - Coral Cove (an underwater reef) · Sunset Canyon (desert canyon) · Rainforest Canopy · Storybook Castle Town ·
     Savanna Safari · Lantern Festival Valley · Penguin Point (an Antarctic bay and research station): 11 pictures
     each, with their own cast, music and sticker sets.
+  - 14 famous-place worlds (below): 3 pictures each, with a new local mascot and visitors from a nearby world.
 - **Three players to start:** Jett (Zing the sky dragon), June (Puff the cloud unicorn) and Isabella (Holly the
   Christmas reindeer, with a candy-cane card). Grown-ups can add, rename or remove players.
 - **Seasonal touch:** gentle snow falls on the home screen from 1 December to 6 January.
@@ -17,10 +18,12 @@ counting, colours, shapes, patterns, feelings, left & right, seasons and symmetr
   Monster Pop), North America (Sunset Canyon), South America (Rainforest Canopy), Europe (Castle Town), Africa
   (Savanna Safari), Asia (Lantern Valley), Oceania (Coral Cove) and Antarctica (Penguin Point). A region's worlds
   are listed in `src/atlas/regions.ts`.
-- **Famous places, coming soon:** 14 smaller pins for real landmarks (the Pyramids of Giza, Mount Kilimanjaro, the
+- **Famous places:** 14 smaller pins for real landmarks (the Pyramids of Giza, Mount Kilimanjaro, the
   Eiffel Tower, Venice, Iceland's northern lights, Mount Fuji, the Great Wall, the Taj Mahal, Machu Picchu, the
   Galápagos, the Grand Canyon, Niagara Falls, Hawaii's volcanoes and Sydney Harbour). Tapping one shows a drawn
-  postcard. A place gets adventures by adding a world id to it in `src/atlas/places.ts`.
+  postcard with "Let's go!", and the balloon flies there. Each place has its own 3-picture world (picture 3 is a
+  festive finale with up to 11 differences in big-kid mode). A place's world is listed in `src/atlas/places.ts`;
+  a place with no world shows "coming soon" instead.
 - **Big-kid mode (10+, on for Isabella):** 3 strikes per picture. A wrong tap shows a STRIKE stamp, a red flash and a
   screen shake (never for a tap on something already found or an accidental double-tap); strike three restarts the
   picture with a fresh mix. More differences to find (up to 11 in the newer worlds' later pictures, set per
@@ -90,7 +93,7 @@ sparkles…) in `src/art/kit.ts`; worlds in `src/worlds/<world>/`. See `src/worl
 ```
 src/core      types, hit-testing, round planning, storage, audio synth, voice
 src/art       shared SVG art kit
-src/worlds    the eleven worlds (characters, props, levels, covers, stickers, music style)
+src/worlds    the 25 worlds (characters, props, levels, covers, stickers, music style)
 src/identity  buddies, logo, title art, UI icons
 src/screens   home, travel globe, worlds, map, play, celebration, sticker book, grown-ups panel
 src/atlas     travel regions, famous places + postcards, the globe's projection and continent outlines
