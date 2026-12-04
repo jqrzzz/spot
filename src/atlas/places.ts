@@ -26,7 +26,7 @@ export const PLACES: Place[] = [
   { id: 'great-wall', region: 'asia', lat: 40.43, lon: 116.57, worlds: [], color: '#FFC08A' },
   { id: 'taj-mahal', region: 'asia', lat: 27.17, lon: 78.04, worlds: ['taj-mahal'], color: '#F7B5E0' },
   { id: 'machu-picchu', region: 'south-america', lat: -13.16, lon: -72.55, worlds: ['machu-picchu'], color: '#94DDA6' },
-  { id: 'galapagos', region: 'south-america', lat: -0.8, lon: -91.1, worlds: [], color: '#7FDCC0' },
+  { id: 'galapagos', region: 'south-america', lat: -0.8, lon: -91.1, worlds: ['galapagos'], color: '#7FDCC0' },
   { id: 'grand-canyon', region: 'north-america', lat: 36.1, lon: -112.1, worlds: ['grand-canyon'], color: '#FFA98A' },
   { id: 'niagara-falls', region: 'north-america', lat: 43.08, lon: -79.07, worlds: ['niagara-falls'], color: '#9CC9FF' },
   { id: 'hawaii', region: 'north-america', lat: 19.4, lon: -155.3, worlds: [], color: '#FF9F9F' },
