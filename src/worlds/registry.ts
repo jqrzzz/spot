@@ -11,12 +11,14 @@ import castleTown from './castle-town/index.ts';
 import rainforestCanopy from './rainforest-canopy/index.ts';
 import sunsetCanyon from './sunset-canyon/index.ts';
 import sydneyHarbour from './sydney-harbour/index.ts';
+import niagaraFalls from './niagara-falls/index.ts';
+import machuPicchu from './machu-picchu/index.ts';
 
 /** The worlds shown in the game, in display order. */
 export const WORLDS: World[] = [
   rainbowValley, monsterPop, frostlight, jingleBell, coralCove, sunsetCanyon, rainforestCanopy, castleTown, savannaSafari, lanternValley, penguinPoint,
   // famous places (src/atlas/places.ts)
-  sydneyHarbour,
+  machuPicchu, niagaraFalls, sydneyHarbour,
 ];
 
 export function findWorld(id: string): World | undefined {
